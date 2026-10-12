@@ -1,0 +1,1275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A free two-player couch game: Google Street View drops you on a real street and you guess the town.">
+<title>Town Hunt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Overpass+Mono:wght@600;700&family=Overpass:wght@600;800;900&display=swap">
+<style>
+/* Layout: full-bleed Street View on top, a road-shoulder control strip below; answers are green highway guide signs,
+   Auto pick is a yellow warning sign, awards are brown attraction signs. */
+:root {
+  --asphalt: #111517;
+  --asphalt-2: #1b2125;
+  --asphalt-3: #262e33;
+  --shoulder: #3a444a;
+  --sign: #0b6a3e;
+  --sign-hi: #0f8a51;
+  --sign-dim: #0a3b25;
+  --sign-white: #f4f6f1;
+  --brown: #5b3b22;
+  --lane: #f3c331;          /* player 1 + warning signs */
+  --coral: #ff7357;         /* player 2 */
+  --muted: #9aa7a2;
+  --good: #38d47c;
+  --bad: #ff5d5d;
+  --display: "Overpass", "Highway Gothic", "Arial Narrow", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, Consolas, monospace;
+  --s: clamp(14px, 1.15vw + 4px, 30px);    /* TV-scaled base size */
+  --hudw: max(21em, 360px);                 /* also the size of Google's address card we cover */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--asphalt); color: var(--sign-white); font: 400 var(--s)/1.4 var(--body); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 0.22em solid var(--lane); outline-offset: 0.12em; }
+[hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------- setup */
+#setup { height: 100%; overflow-y: auto; padding: 3vh 16px 4vh; display: grid; justify-items: center; align-content: start;
+  background: radial-gradient(120% 70% at 50% -10%, #1f3a2c 0%, transparent 60%), var(--asphalt); }
+.setup-inner { width: min(1500px, 100%); display: grid; gap: 1.1em; }
+.setup-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.1em 3em; align-items: start; }
+@media (max-width: 1000px) { .setup-grid { grid-template-columns: minmax(0, 1fr); } }
+.go { display: flex; align-items: center; gap: 1em 1.2em; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 0.8em; flex-wrap: wrap; }
+.brand .shield { flex: none; width: 3.6em; height: 4em; }
+.brand .shield svg { width: 100%; height: 100%; }
+h1 { font: 900 clamp(2.2em, 4.6vw, 4em)/0.95 var(--display); margin: 0; letter-spacing: -0.01em; text-transform: uppercase; }
+.tag { margin: 0.3em 0 0; color: var(--muted); max-width: 52ch; }
+.section-label { font: 800 0.8em/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6em; }
+.players { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: 1em; }
+.player-field { display: grid; gap: 0.35em; }
+.player-field label { font: 800 0.8em/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+.player-field input { font: 700 1.3em/1 var(--body); padding: 0.5em 0.7em; border-radius: 0.35em; border: 0.12em solid var(--shoulder);
+  background: var(--asphalt-2); color: var(--sign-white); min-width: 0; width: 100%; }
+.player-field input:focus { border-color: currentColor; outline: none; }
+.player-field input:disabled { opacity: 0.4; }
+.rivalry { margin: 0.7em 0 0; font-weight: 700; color: var(--sign-white); }
+.rivalry b { font-family: var(--mono); }
+.p1 { color: var(--lane); } .p2 { color: var(--coral); }
+.opts { display: flex; flex-wrap: wrap; gap: 1em 1.6em; }
+.opt { display: grid; gap: 0.5em; align-content: start; }
+.opt .section-label { margin: 0; }
+.seg { display: inline-flex; border: 0.12em solid var(--shoulder); border-radius: 0.45em; overflow: hidden; width: max-content; }
+.seg button { border: 0; background: var(--asphalt-2); padding: 0.5em 0.9em; font-weight: 700; }
+.seg button + button { border-left: 0.12em solid var(--shoulder); }
+.seg button[aria-pressed="true"] { background: var(--sign-white); color: var(--asphalt); }
+.seg button:disabled { opacity: 0.35; cursor: default; }
+.mode-note { color: var(--muted); font-size: 0.82em; margin: 0.8em 0 0; max-width: 60ch; }
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 1em; }
+.pack { text-align: left; padding: 0.9em 1.1em; border-radius: 0.5em; border: 0.14em solid var(--shoulder); background: var(--asphalt-2); display: grid; gap: 0.25em; transition: background 0.08s; }
+.pack strong { font: 800 1.15em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.pack span { color: var(--muted); font-size: 0.85em; }
+.pack[aria-pressed="true"] { background: var(--sign); border-color: var(--sign-white); box-shadow: inset 0 0 0 0.18em var(--sign); }
+.pack[aria-pressed="true"] span { color: #d7efe2; }
+.pack.flash { background: var(--lane); color: var(--asphalt); border-color: var(--lane); }
+.pack.flash span { color: var(--asphalt); }
+.start { flex: none; font: 900 1.4em/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; padding: 0.8em 1.6em;
+  border-radius: 0.4em; border: 0; background: var(--lane); color: var(--asphalt); }
+.start:hover { filter: brightness(1.08); }
+.ghost { flex: none; font: 800 1.15em/1 var(--display); text-transform: uppercase; padding: 0.8em 1.3em; border-radius: 0.4em; border: 0.12em solid var(--shoulder); background: transparent; display: inline-flex; gap: 0.5em; align-items: center; }
+.ghost svg { width: 1.2em; height: 1.2em; }
+.ghost.surprise { border-color: var(--lane); color: var(--lane); }
+.surprise-note { margin: 0; font: 800 1.1em/1.2 var(--display); text-transform: uppercase; color: var(--lane); }
+.how { color: var(--muted); font-size: 0.8em; max-width: 80ch; margin: 0; }
+.credits { color: var(--muted); font-size: 0.72em; margin: 0; }
+.credits a { color: var(--sign-white); }
+kbd { font: 700 0.85em var(--mono); padding: 0.05em 0.35em; border-radius: 0.25em; background: var(--asphalt-3); color: var(--sign-white); }
+
+/* ---------------------------------------------------------------- game */
+#game { height: 100%; display: grid; grid-template-rows: 1fr auto; }
+.view { position: relative; min-height: 0; background: #000; overflow: hidden; }
+#sv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transition: filter 0.6s; }
+/* twists */
+#sv.twist-fog { animation: fog 20s linear forwards; }
+@keyframes fog { from { filter: blur(26px) brightness(1.2) saturate(0.6); } to { filter: blur(0) brightness(1) saturate(1); } }
+#sv.twist-night { filter: brightness(0.28) contrast(1.25) saturate(0.45) hue-rotate(190deg); }
+#sv.twist-flip { transform: rotate(180deg); }
+#sv.twist-gray { filter: grayscale(1) sepia(0.4) contrast(1.05); }
+#sv.twist-tunnel { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); }
+
+/* HUD sits exactly over Street View's address card so the town name never shows. */
+.hud { position: absolute; left: 0; top: 0; width: var(--hudw); min-height: 100px; padding: 0.7em 0.9em 0.8em; z-index: 3;
+  background: var(--asphalt); border-bottom-right-radius: 0.6em; display: grid; gap: 0.45em; align-content: start; }
+.cover-br { position: absolute; right: 0; bottom: 0; width: var(--hudw); min-height: 100px; z-index: 3; background: var(--asphalt); border-top-left-radius: 0.6em;
+  display: grid; place-items: center; font: 900 1em/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+.round-label { font: 900 1.05em/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.round-label b { font-family: var(--mono); }
+.pack-label { color: var(--muted); font-size: 0.75em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6em; font-weight: 700; }
+.score .num { font: 700 1.25em/1 var(--mono); font-variant-numeric: tabular-nums; }
+.score .who { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+.score .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score.team { color: var(--sign-white); }
+.dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; flex: none; }
+.lock, .hot { flex: none; font: 800 0.62em/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3em 0.45em; border-radius: 0.25em; }
+.lock { background: var(--asphalt-3); color: var(--sign-white); }
+.hot { background: var(--bad); color: var(--sign-white); animation: glow 1.2s ease-in-out infinite alternate; }
+@keyframes glow { to { background: #ff9a3d; } }
+.tires { display: inline-flex; gap: 0.3em; }
+.tire { width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.24em solid var(--sign-white); background: var(--asphalt-3); }
+.tire.flat { opacity: 0.2; transform: scaleY(0.6); }
+.loading { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.2em; background: var(--asphalt); text-align: center; padding: 0 16px; }
+.loading p { margin: 0; font: 800 1.4em/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.road { width: min(60vw, 520px); height: 0.5em; background: repeating-linear-gradient(90deg, var(--lane) 0 2.2em, transparent 2.2em 4em); background-size: 4em 100%; animation: drive 0.6s linear infinite; border-radius: 0.2em; }
+@keyframes drive { to { background-position: -4em 0; } }
+.loading small { color: var(--muted); max-width: 40ch; }
+.banner-wrap { position: absolute; z-index: 4; top: 1em; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); display: flex; justify-content: center; pointer-events: none; }
+.banner { background: var(--lane); color: var(--asphalt); font: 900 1em/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.04em; padding: 0.55em 1.1em;
+  border-radius: 0.4em; box-shadow: 0 0.3em 1.2em rgba(0, 0, 0, 0.45); text-align: center; animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); max-width: 100%; }
+.banner small { display: block; font: 700 0.72em/1.25 var(--body); text-transform: none; letter-spacing: 0; }
+.banner.final { background: var(--coral); }
+@keyframes pop { from { transform: scale(0.5); opacity: 0; } }
+
+.strip { background: var(--asphalt-2); border-top: 0.25em solid var(--lane); padding: 0.75em 16px 0.9em; display: grid; gap: 0.65em; transition: border-color 0.2s; }
+.strip.turn-2 { border-top-color: var(--coral); }
+.strip.team { border-top-color: var(--good); }
+.prompt { display: flex; justify-content: space-between; align-items: center; gap: 0.6em 1em; flex-wrap: wrap; }
+.prompt-left { display: flex; align-items: center; gap: 0.6em 1.2em; flex-wrap: wrap; min-width: 0; }
+.prompt h2 { margin: 0; font: 900 1.45em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
+.prompt h2 .name { color: var(--lane); }
+.strip.turn-2 .prompt h2 .name { color: var(--coral); }
+.strip.team .prompt h2 .name { color: var(--good); }
+.clock { display: flex; align-items: center; gap: 0.5em; }
+.clock-num { font: 700 1.3em/1 var(--mono); min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.clock-track { width: 8em; height: 0.5em; background: var(--asphalt-3); border-radius: 0.25em; overflow: hidden; }
+.clock-track i { display: block; height: 100%; background: var(--lane); transform-origin: left; transition: transform 1s linear; }
+.clock.low .clock-num { color: var(--bad); }
+.clock.low .clock-track i { background: var(--bad); }
+.tools { display: flex; gap: 0.5em; flex-wrap: wrap; }
+.tool { border: 0.1em solid var(--shoulder); background: var(--asphalt-3); padding: 0.45em 0.75em; border-radius: 0.4em; font-weight: 700; font-size: 0.85em; display: inline-flex; gap: 0.4em; align-items: center; }
+.tool.icon { padding: 0.45em 0.55em; }
+.tool:hover:not(:disabled) { border-color: var(--muted); }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.tool svg { width: 1.15em; height: 1.15em; }
+.tool.life { border-color: var(--coral); color: var(--coral); }
+.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(6.5em, 0.55fr); gap: 0.8em; }
+@media (max-width: 760px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .autobtn { grid-column: 1 / -1; } }
+/* green guide sign: white inner border, reflective white letters */
+.signbtn { position: relative; border: 0; border-radius: 0.55em; background: var(--sign); padding: 0.75em 0.8em 0.7em; text-align: left;
+  box-shadow: inset 0 0 0 0.2em var(--sign), inset 0 0 0 0.32em var(--sign-white), 0 0.25em 0 #062c1a; display: grid; gap: 0.15em; min-width: 0; align-content: start;
+  transition: transform 0.12s, background 0.12s; }
+.signbtn:hover:not(:disabled), .signbtn:focus-visible { background: var(--sign-hi); box-shadow: inset 0 0 0 0.2em var(--sign-hi), inset 0 0 0 0.32em var(--sign-white), 0 0.25em 0 #062c1a; transform: translateY(-0.1em); }
+.signbtn:focus-visible { outline-offset: 0.2em; }
+.signbtn .key { position: absolute; right: 0.65em; top: 0.55em; font: 700 0.7em/1 var(--mono); opacity: 0.7; }
+.signbtn .town { font: 800 1.45em/1.05 var(--display); overflow-wrap: anywhere; padding-right: 1em; }
+.signbtn .state { font: 700 0.8em/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.signbtn:disabled { cursor: default; }
+.signbtn.spin, .signbtn.spin:disabled { background: var(--lane); color: var(--asphalt); box-shadow: inset 0 0 0 0.2em var(--lane), inset 0 0 0 0.32em var(--asphalt), 0 0.25em 0 #6b5310; transform: translateY(-0.15em); transition: none; }
+.signbtn.right { background: var(--sign-hi); box-shadow: inset 0 0 0 0.2em var(--sign-hi), inset 0 0 0 0.32em var(--sign-white), 0 0 0 0.2em var(--good); }
+.signbtn.dim, .signbtn.gone { background: var(--sign-dim); box-shadow: inset 0 0 0 0.2em var(--sign-dim), inset 0 0 0 0.32em rgba(244, 246, 241, 0.3); }
+.signbtn.dim .town, .signbtn.dim .state, .signbtn.dim .key, .signbtn.gone .state, .signbtn.gone .key { opacity: 0.4; }
+.signbtn.gone .town { opacity: 0.3; text-decoration: line-through; text-decoration-thickness: 0.12em; }
+.autobtn { border: 0; border-radius: 0.55em; background: var(--lane); color: var(--asphalt); min-width: 0;
+  box-shadow: inset 0 0 0 0.2em var(--lane), inset 0 0 0 0.32em var(--asphalt), 0 0.25em 0 #6b5310;
+  display: grid; place-items: center; align-content: center; gap: 0.25em; padding: 0.6em 0.5em; font: 900 1em/1.05 var(--display); text-transform: uppercase; text-align: center; }
+.autobtn svg { width: 1.7em; height: 1.7em; }
+.autobtn small { font: 700 0.65em/1 var(--mono); opacity: 0.7; }
+.autobtn:hover:not(:disabled) { filter: brightness(1.08); }
+.autobtn:disabled { opacity: 0.3; cursor: default; }
+.picks { display: flex; gap: 0.35em; flex-wrap: wrap; margin-top: 0.35em; }
+.chip { font: 800 0.65em/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35em 0.5em; border-radius: 0.25em; color: var(--asphalt); }
+.chip.p1 { background: var(--lane); } .chip.p2 { background: var(--coral); } .chip.team { background: var(--good); }
+.hint-line { color: var(--muted); font-size: 0.78em; margin: 0; min-height: 1.4em; }
+.hint-line.alert { color: var(--lane); font-weight: 700; }
+
+/* reveal card */
+.reveal { position: absolute; z-index: 5; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); top: 1em; max-width: 60em; max-height: calc(100% - 2em); overflow-y: auto;
+  background: var(--asphalt); border-radius: 0.7em; padding: 1.1em; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.1em; border: 0.12em solid var(--shoulder);
+  animation: pop 0.35s ease-out; }
+.reveal-info { display: grid; gap: 0.75em; align-content: start; min-width: 0; }
+@media (max-width: 1000px) { .reveal { grid-template-columns: minmax(0, 1fr); left: 16px; right: 16px; } .minimap { min-height: 10em; } }
+.reveal .big { background: var(--sign); border-radius: 0.5em; padding: 0.6em 0.9em; box-shadow: inset 0 0 0 0.2em var(--sign), inset 0 0 0 0.32em var(--sign-white); }
+.reveal .big small { display: block; font: 800 0.75em/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; margin-bottom: 0.25em; }
+.reveal .big strong { font: 900 1.8em/1.05 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+.reveal .addr { margin: 0; color: var(--muted); font-size: 0.85em; }
+.results { display: grid; gap: 0.45em; }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6em; align-items: center; font-weight: 700; }
+.result .mark { font: 900 1.1em/1 var(--display); width: 1.4em; height: 1.4em; border-radius: 50%; display: grid; place-items: center; color: var(--asphalt); }
+.result .mark.ok { background: var(--good); } .result .mark.no { background: var(--bad); }
+.result .pts { font: 700 1em/1 var(--mono); text-align: right; }
+.result .pts small { display: block; font: 700 0.65em/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.05em; color: var(--lane); }
+.result .said { color: var(--muted); font-weight: 400; font-size: 0.85em; }
+.result.team .who { color: var(--good); }
+.trip-note { margin: 0; font-weight: 700; }
+.trip-note.flat { color: var(--bad); } .trip-note.ok { color: var(--good); }
+.minimap { width: 100%; height: 100%; min-height: 12em; max-width: 100%; border: 0; border-radius: 0.4em; background: var(--asphalt-3); }
+.next { font: 900 1.15em/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; padding: 0.75em 1.2em; border-radius: 0.4em; border: 0; background: var(--lane); color: var(--asphalt); justify-self: start; }
+
+/* ---------------------------------------------------------------- end */
+#end { height: 100%; overflow-y: auto; padding: 5vh 16px; display: grid; justify-items: center; align-content: start; background: radial-gradient(120% 70% at 50% -10%, #3a321a 0%, transparent 60%), var(--asphalt); }
+.end-inner { width: min(1100px, 100%); display: grid; gap: 1.3em; }
+.winner { font: 900 clamp(2.2em, 6vw, 5em)/0.95 var(--display); text-transform: uppercase; margin: 0; text-wrap: balance; }
+.finals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 1em; }
+.final { background: var(--asphalt-2); border-radius: 0.5em; padding: 1em 1.2em; border-top: 0.3em solid currentColor; }
+.final.team { color: var(--good); }
+.final b { display: block; font: 700 2.6em/1 var(--mono); color: var(--sign-white); margin-top: 0.15em; }
+.final .said { color: var(--muted); }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 1em; }
+/* brown attraction sign */
+.award { background: var(--brown); border-radius: 0.5em; padding: 0.85em 1.05em; box-shadow: inset 0 0 0 0.2em var(--brown), inset 0 0 0 0.32em var(--sign-white); display: grid; gap: 0.25em; }
+.award strong { font: 900 1.25em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.award .who { font-weight: 700; }
+.award .why { font-size: 0.85em; color: #f0dcc8; }
+.rival-line { margin: 0; font-weight: 700; }
+.record { justify-self: start; background: var(--lane); color: var(--asphalt); font: 900 1em/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5em 0.8em; border-radius: 0.3em; }
+.log { overflow-x: auto; }
+.log table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.log th, .log td { text-align: left; padding: 0.5em 0.6em; border-bottom: 0.06em solid var(--asphalt-3); white-space: nowrap; }
+.log th { font: 800 0.8em/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.log td.ok { color: var(--good); } .log td.no { color: var(--bad); }
+.log .tag2 { color: var(--lane); font-size: 0.85em; }
+.end-actions { display: flex; gap: 1em; flex-wrap: wrap; }
+
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+@media (prefers-reduced-motion: reduce) {
+  .road, .hot { animation: none; }
+  .signbtn, #sv { transition: none; }
+  .banner, .reveal { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ SETUP -->
+<section id="setup" aria-labelledby="title">
+  <div class="setup-inner">
+    <div class="brand">
+      <div class="shield" aria-hidden="true">
+        <svg viewBox="0 0 72 80"><path d="M0 8 Q 0 0 8 0 H 64 Q 72 0 72 8 V 44 Q 72 70 36 80 Q 0 70 0 44 Z" fill="#1d4e9a"/><path d="M0 8 Q 0 0 8 0 H 64 Q 72 0 72 8 V 20 H0 Z" fill="#c8102e"/><path d="M4 22 H68" stroke="#f4f6f1" stroke-width="3"/><text x="36" y="56" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="900" font-size="28" fill="#f4f6f1">TH</text></svg>
+      </div>
+      <div>
+        <h1 id="title">Town Hunt</h1>
+        <p class="tag">Google Street View drops you on a real street. Look around, read the signs, and guess the town.</p>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div>
+        <p class="section-label">Players</p>
+        <div class="players">
+          <div class="player-field p1"><label for="name1" id="name1Label">Player 1</label><input id="name1" maxlength="16" placeholder="Player 1" autocomplete="off"></div>
+          <div class="player-field p2"><label for="name2" id="name2Label">Player 2</label><input id="name2" maxlength="16" placeholder="Player 2" autocomplete="off"></div>
+        </div>
+        <p class="rivalry" id="rivalry"></p>
+      </div>
+      <div>
+        <div class="opts">
+          <div class="opt"><p class="section-label">Game</p>
+            <div class="seg" id="mode" role="group" aria-label="Game mode"><button type="button" data-v="duel">Head to Head</button><button type="button" data-v="trip">Road Trip</button></div></div>
+          <div class="opt"><p class="section-label">Rounds</p>
+            <div class="seg" id="rounds" role="group" aria-label="Rounds"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button></div></div>
+          <div class="opt"><p class="section-label">Choices</p>
+            <div class="seg" id="difficulty" role="group" aria-label="Difficulty"><button type="button" data-v="easy">Easy</button><button type="button" data-v="hard">Hard</button></div></div>
+          <div class="opt"><p class="section-label">Shot clock</p>
+            <div class="seg" id="clockOpt" role="group" aria-label="Shot clock"><button type="button" data-v="0">Off</button><button type="button" data-v="30">30s</button><button type="button" data-v="60">60s</button></div></div>
+          <div class="opt"><p class="section-label">Twist rounds</p>
+            <div class="seg" id="twists" role="group" aria-label="Twist rounds"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+        </div>
+        <p class="mode-note" id="modeNote"></p>
+      </div>
+    </div>
+
+    <div>
+      <p class="section-label">Where should we drive?</p>
+      <div class="packs" id="packs" role="group" aria-label="Town pack"></div>
+    </div>
+
+    <div class="go">
+      <button type="button" class="start" id="startBtn">Start driving</button>
+      <button type="button" class="ghost surprise" id="surpriseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/></svg>Surprise me</button>
+      <p class="surprise-note" id="surpriseNote" aria-live="polite"></p>
+    </div>
+    <p class="how">Drag the picture or click the arrows on the road to walk around. Pick with the mouse, the remote's arrows and OK, or keys <kbd>1</kbd>–<kbd>4</kbd>. Can't decide? <kbd>A</kbd> auto-picks for you. More keys: <kbd>H</kbd> hint, <kbd>L</kbd> 50/50, <kbd>N</kbd> new street, <kbd>Q</kbd>/<kbd>E</kbd> turn, <kbd>M</kbd> sound, <kbd>F</kbd> full screen.</p>
+    <p class="credits">Town Hunt is free and open source (MIT). <a href="https://github.com/weatherpower/town-hunt" target="_blank" rel="noopener">Source on GitHub</a> · Not affiliated with Google; Street View imagery © Google.</p>
+  </div>
+</section>
+
+<!-- ============================================================ GAME -->
+<section id="game" hidden aria-label="Game">
+  <div class="view" id="view">
+    <iframe id="sv" title="Street View" allow="fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="hud" aria-live="polite">
+      <div class="hud-top"><span class="round-label" id="hudLabel"></span><span class="pack-label" id="packLabel"></span></div>
+      <div id="hudRows" style="display:grid;gap:0.45em"></div>
+    </div>
+    <div class="cover-br" id="coverBr" hidden>Upside down</div>
+    <div class="banner-wrap"><div class="banner" id="banner" hidden></div></div>
+    <div class="loading" id="loading">
+      <div class="road" aria-hidden="true"></div>
+      <p id="loadingText">Driving to the next town…</p>
+      <small id="loadingSub"></small>
+    </div>
+    <div class="reveal" id="reveal" hidden>
+      <div class="reveal-info">
+        <div class="big"><small>You were in</small><strong id="rvTown"></strong></div>
+        <p class="addr" id="rvAddr"></p>
+        <div class="results" id="rvResults"></div>
+        <button type="button" class="next" id="nextBtn">Next town</button>
+      </div>
+      <iframe class="minimap" id="rvMap" title="Map of the answer"></iframe>
+    </div>
+  </div>
+
+  <div class="strip" id="strip">
+    <div class="prompt">
+      <div class="prompt-left">
+        <h2 id="prompt"></h2>
+        <div class="clock" id="clock" hidden aria-label="Shot clock"><span class="clock-num" id="clockNum"></span><span class="clock-track"><i id="clockBar"></i></span></div>
+      </div>
+      <div class="tools">
+        <button type="button" class="tool" id="turnL" title="Turn left (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Turn left</button>
+        <button type="button" class="tool" id="turnR" title="Turn right (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Turn right</button>
+        <button type="button" class="tool" id="newSpot" title="Different street, same town (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>New street</button>
+        <button type="button" class="tool" id="hintBtn" title="Show the state or country (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg><span id="hintLabel">Hint</span></button>
+        <button type="button" class="tool life" id="lifeBtn" title="Knock out two wrong towns, once per game, only when picking second (L)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>50/50</button>
+        <button type="button" class="tool icon" id="soundBtn" title="Sound on/off (M)" aria-label="Sound on/off"></button>
+        <button type="button" class="tool icon" id="fsBtn" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+    <div class="answers" id="answers" role="group" aria-label="Town choices"></div>
+    <p class="hint-line" id="hintLine"></p>
+  </div>
+</section>
+
+<!-- ============================================================ END -->
+<section id="end" hidden aria-labelledby="winner">
+  <div class="end-inner">
+    <p class="section-label" id="endPack"></p>
+    <h2 class="winner" id="winner"></h2>
+    <span class="record" id="record" hidden>New best trip!</span>
+    <div class="finals" id="finals"></div>
+    <p class="rival-line" id="rivalLine"></p>
+    <div class="awards" id="awards"></div>
+    <div class="log"><table id="logTable"></table></div>
+    <div class="end-actions">
+      <button type="button" class="start" id="againBtn">Play again</button>
+      <button type="button" class="ghost" id="setupBtn">Change settings</button>
+    </div>
+  </div>
+</section>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+"use strict";
+
+// ------------------------------------------------------------------------------------------ town packs
+// [name, state/country, lat, lng, aliases?]. Every town was checked for Google Street View coverage.
+const PACKS = {
+  redriver: {
+    title: "Red River Country", blurb: "Small towns of Southeast Oklahoma, North Texas & Southwest Arkansas", spread: 1500, region: "state",
+    towns: [
+      ["Idabel","OK",33.8957,-94.8266],["Broken Bow","OK",34.0293,-94.7391],["Hugo","OK",34.0107,-95.5097],["Antlers","OK",34.2318,-95.6203],
+      ["Durant","OK",33.9940,-96.3708],["Atoka","OK",34.3859,-96.1283],["McAlester","OK",34.9334,-95.7697],["Poteau","OK",35.0537,-94.6236],
+      ["Talihina","OK",34.7515,-95.0480],["Valliant","OK",33.9998,-95.0897],["Ardmore","OK",34.1743,-97.1436],["Ada","OK",34.7745,-96.6783],
+      ["Tishomingo","OK",34.2362,-96.6789],["Madill","OK",34.0904,-96.7717],["Coalgate","OK",34.5384,-96.2186],["Paris","TX",33.6609,-95.5555],
+      ["Clarksville","TX",33.6107,-95.0527],["Texarkana","TX",33.4251,-94.0477],["Sherman","TX",33.6357,-96.6089],["Denison","TX",33.7557,-96.5367],
+      ["Bonham","TX",33.5773,-96.1783],["Mount Pleasant","TX",33.1568,-94.9683,["Mt Pleasant"]],["Sulphur Springs","TX",33.1385,-95.6011],
+      ["De Queen","AR",34.0379,-94.3413],["Mena","AR",34.5862,-94.2397],["Hope","AR",33.6671,-93.5916],["Ashdown","AR",33.6743,-94.1310],
+      ["Nashville","AR",33.9457,-93.8471]
+    ]
+  },
+  oklahoma: {
+    title: "All Over Oklahoma", blurb: "From the Panhandle to Green Country", spread: 2200, region: "state",
+    towns: [
+      ["Oklahoma City","OK",35.4676,-97.5164],["Tulsa","OK",36.1540,-95.9928],["Norman","OK",35.2226,-97.4395],["Lawton","OK",34.6036,-98.3959],
+      ["Edmond","OK",35.6528,-97.4781],["Broken Arrow","OK",36.0526,-95.7908],["Stillwater","OK",36.1156,-97.0584],["Enid","OK",36.3956,-97.8784],
+      ["Muskogee","OK",35.7479,-95.3697],["Shawnee","OK",35.3273,-96.9253],["Bartlesville","OK",36.7473,-95.9808],["Ponca City","OK",36.7070,-97.0856],
+      ["Guymon","OK",36.6828,-101.4816],["Woodward","OK",36.4337,-99.3904],["Altus","OK",34.6381,-99.3340],["Elk City","OK",35.4120,-99.4043],
+      ["Guthrie","OK",35.8789,-97.4253],["Tahlequah","OK",35.9154,-94.9700],["Claremore","OK",36.3126,-95.6161],["Miami","OK",36.8745,-94.8775],
+      ["Duncan","OK",34.5023,-97.9578],["Chickasha","OK",35.0526,-97.9364],["Weatherford","OK",35.5262,-98.7076],["Clinton","OK",35.5156,-98.9673],
+      ["Sallisaw","OK",35.4604,-94.7872],["Pauls Valley","OK",34.7401,-97.2223],["Okmulgee","OK",35.6234,-95.9605],["Ardmore","OK",34.1743,-97.1436],
+      ["Durant","OK",33.9940,-96.3708],["Idabel","OK",33.8957,-94.8266],["McAlester","OK",34.9334,-95.7697],["Ada","OK",34.7745,-96.6783]
+    ]
+  },
+  usa: {
+    title: "Coast to Coast", blurb: "Famous towns in all corners of the USA", spread: 1800, region: "state",
+    towns: [
+      ["Savannah","GA",32.0809,-81.0912],["Santa Fe","NM",35.6870,-105.9378],["Key West","FL",24.5551,-81.7800],["Asheville","NC",35.5951,-82.5515],
+      ["Charleston","SC",32.7765,-79.9311],["Sedona","AZ",34.8697,-111.7610],["Aspen","CO",39.1911,-106.8175],["Nashville","TN",36.1627,-86.7816],
+      ["New Orleans","LA",29.9584,-90.0644],["Boise","ID",43.6150,-116.2023],["Bar Harbor","ME",44.3876,-68.2039],["Galveston","TX",29.3013,-94.7977],
+      ["Branson","MO",36.6437,-93.2185],["Eureka Springs","AR",36.4012,-93.7380],["Gatlinburg","TN",35.7143,-83.5102],["Las Vegas","NV",36.1147,-115.1728],
+      ["Moab","UT",38.5733,-109.5498],["Jackson","WY",43.4799,-110.7624],["Napa","CA",38.2975,-122.2869],["Burlington","VT",44.4759,-73.2121],
+      ["Duluth","MN",46.7867,-92.1005],["Marfa","TX",30.3094,-104.0206],["Taos","NM",36.4072,-105.5731],["Deadwood","SD",44.3767,-103.7296],
+      ["Honolulu","HI",21.2793,-157.8292],["Annapolis","MD",38.9784,-76.4922],["Salem","MA",42.5195,-70.8967],["Fargo","ND",46.8772,-96.7898],
+      ["Bozeman","MT",45.6770,-111.0429],["Flagstaff","AZ",35.1983,-111.6513],["Palm Springs","CA",33.8303,-116.5453],["Amarillo","TX",35.2220,-101.8313],
+      ["Hot Springs","AR",34.5037,-93.0552],["Memphis","TN",35.1495,-90.0490],["Lancaster","PA",40.0379,-76.3055],["Cape May","NJ",38.9351,-74.9060],
+      ["St. Augustine","FL",29.8946,-81.3145],["Chattanooga","TN",35.0456,-85.3097],["Leavenworth","WA",47.5962,-120.6615],["Park City","UT",40.6461,-111.4980],
+      ["Juneau","AK",58.3019,-134.4197],["Santa Barbara","CA",34.4208,-119.6982],["Wichita","KS",37.6872,-97.3301],["Fredericksburg","TX",30.2752,-98.8720]
+    ]
+  },
+  world: {
+    title: "Around the World", blurb: "Big cities on six continents", spread: 2500, region: "country",
+    towns: [
+      ["Paris","France",48.8566,2.3522],["Rome","Italy",41.8986,12.4769,["Roma"]],["Tokyo","Japan",35.6812,139.7671],["Sydney","Australia",-33.8688,151.2093],
+      ["London","England",51.5074,-0.1278],["Dublin","Ireland",53.3498,-6.2603],["Reykjavík","Iceland",64.1466,-21.9426],["Cape Town","South Africa",-33.9249,18.4241],
+      ["Rio de Janeiro","Brazil",-22.9068,-43.1729],["Mexico City","Mexico",19.4326,-99.1332,["Ciudad de Mexico"]],["Buenos Aires","Argentina",-34.6037,-58.3816],
+      ["Toronto","Canada",43.6532,-79.3832],["Vancouver","Canada",49.2827,-123.1207],["Amsterdam","Netherlands",52.3676,4.9041],["Barcelona","Spain",41.3874,2.1686],
+      ["Lisbon","Portugal",38.7223,-9.1393,["Lisboa"]],["Prague","Czechia",50.0755,14.4378,["Praha"]],["Vienna","Austria",48.2082,16.3738,["Wien"]],
+      ["Edinburgh","Scotland",55.9533,-3.1883],["Bangkok","Thailand",13.7563,100.5018],["Singapore","Singapore",1.2966,103.8520],["Seoul","South Korea",37.5665,126.9780],
+      ["Istanbul","Türkiye",41.0082,28.9784],["Auckland","New Zealand",-36.8485,174.7633],["Oslo","Norway",59.9139,10.7522],["Stockholm","Sweden",59.3293,18.0686],
+      ["Copenhagen","Denmark",55.6761,12.5683,["København"]],["Berlin","Germany",52.5200,13.4050],["Athens","Greece",37.9838,23.7275,["Athina"]],
+      ["Lima","Peru",-12.0464,-77.0428],["Kyoto","Japan",35.0116,135.7681],["Quebec City","Canada",46.8139,-71.2080,["Québec"]]
+    ]
+  }
+};
+
+const STATE_NAMES = { OK:"Oklahoma", TX:"Texas", AR:"Arkansas", GA:"Georgia", NM:"New Mexico", FL:"Florida", NC:"North Carolina", SC:"South Carolina",
+  AZ:"Arizona", CO:"Colorado", TN:"Tennessee", LA:"Louisiana", ID:"Idaho", ME:"Maine", MO:"Missouri", NV:"Nevada", UT:"Utah", WY:"Wyoming", CA:"California",
+  VT:"Vermont", MN:"Minnesota", SD:"South Dakota", HI:"Hawaii", MD:"Maryland", MA:"Massachusetts", ND:"North Dakota", MT:"Montana", PA:"Pennsylvania",
+  NJ:"New Jersey", WA:"Washington", AK:"Alaska", KS:"Kansas" };
+
+const TWISTS = [
+  { id: "fog", name: "Foggy Morning", desc: "The fog burns off over 20 seconds" },
+  { id: "night", name: "Night Drive", desc: "Somebody forgot the headlights" },
+  { id: "flip", name: "Upside Down", desc: "The whole town flipped over" },
+  { id: "gray", name: "Old Postcard", desc: "No colors to help you" },
+  { id: "tunnel", name: "Tunnel Vision", desc: "You can only see the middle" }
+];
+const TWIST_BONUS = 50, STREAK_BONUS = 25, BASE_POINTS = 100, TRIP_TIRES = 3, TRIP_HINTS = 3;
+
+// ------------------------------------------------------------------------------------------ Street View lookup
+// Same lookup Google Maps uses to find the nearest panorama; [[2,true,2]] = official Google car imagery only.
+const SV_SEARCH = "https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/SingleImageSearch";
+
+async function searchPano(lat, lng, radius) {
+  const body = [["apiv3"], [[null, null, lat, lng], radius], [null, ["en", "US"], null, null, null, null, null, null, [2], null, [[[2, true, 2]]]], [[1, 2, 3, 4, 8, 6]]];
+  const res = await fetch(SV_SEARCH, { method: "POST", headers: { "content-type": "application/json+protobuf", "x-user-agent": "grpc-web-javascript/0.1" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error("Street View answered " + res.status);
+  const d = await res.json();
+  try {
+    const loc = d[1][5][0][1];
+    return { id: d[1][1][1], lat: loc[0][2], lng: loc[0][3], heading: (loc[2] && loc[2][0]) || 0, address: (d[1][3][2] || []).map((a) => a[0]) };
+  } catch (e) {
+    return null;   // nothing within the radius
+  }
+}
+
+const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/\bmount\b/g, "mt").replace(/\bsaint\b/g, "st").replace(/[^a-z0-9]+/g, " ").trim();
+
+function inTown(pano, town) {
+  const addr = " " + norm(pano.address.join(" ")) + " ";
+  return [town.name].concat(town.aliases).some((n) => addr.includes(" " + norm(n) + " "));
+}
+
+function offset(lat, lng, meters) {
+  const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * meters;
+  return [lat + (r * Math.cos(a)) / 111320, lng + (r * Math.sin(a)) / (111320 * Math.cos((lat * Math.PI) / 180))];
+}
+
+// A random street somewhere in town; falls back to downtown if the random spots miss.
+async function findSpot(town, spread) {
+  for (let i = 0; i < 7; i++) {
+    const [la, ln] = offset(town.lat, town.lng, spread);
+    const p = await searchPano(la, ln, 350);
+    if (p && inTown(p, town)) return p;
+  }
+  return searchPano(town.lat, town.lng, 800);
+}
+
+// ------------------------------------------------------------------------------------------ helpers + settings
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (n) => Math.floor(Math.random() * n);
+const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("townhunt." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("townhunt." + k, JSON.stringify(v)); } catch (e) {} }
+};
+const cfg = {
+  pack: store.get("pack", "redriver"), rounds: store.get("rounds", 10), difficulty: store.get("difficulty", "hard"),
+  mode: store.get("mode", "duel"), clock: store.get("clock", 0), twists: store.get("twists", "on"), sound: store.get("sound", true)
+};
+if (!PACKS[cfg.pack]) cfg.pack = "redriver";
+const HINT_TEXT = "Clicking the picture sends the keyboard to Street View; press any answer to bring it back.";
+let G = null;   // current game
+
+const toTown = (t) => ({ name: t[0], region: t[1], lat: t[2], lng: t[3], aliases: t[4] || [] });
+const label = (t) => `${t.name}, ${t.region}`;
+const regionName = (t) => STATE_NAMES[t.region] || t.region;
+const fullLabel = (t) => `${t.name}, ${regionName(t)}`;
+const km = (a, b) => {
+  const R = 6371, dLa = ((b.lat - a.lat) * Math.PI) / 180, dLo = ((b.lng - a.lng) * Math.PI) / 180;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+function makeChoices(answer, pool) {
+  const others = pool.filter((t) => t.name !== answer.name);
+  const picks = cfg.difficulty === "hard"
+    ? shuffle(others.slice().sort((a, b) => km(answer, a) - km(answer, b)).slice(0, 6)).slice(0, 3)
+    : shuffle(others).slice(0, 3);
+  return shuffle([answer].concat(picks));
+}
+
+// ------------------------------------------------------------------------------------------ sound + confetti
+const sfx = {
+  ctx: null,
+  tone(freq, dur, type = "triangle", vol = 0.16, when = 0, slideTo = 0) {
+    if (!cfg.sound) return;
+    try {
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g).connect(this.ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  },
+  tick() { this.tone(1500, 0.03, "square", 0.05); },
+  lock() { this.tone(520, 0.08); },
+  warn() { this.tone(880, 0.09, "square", 0.07); },
+  honk() { [0, 0.3].forEach((t) => { this.tone(349, 0.22, "square", 0.08, t); this.tone(440, 0.22, "square", 0.08, t); }); },
+  wah() { this.tone(392, 0.32, "sawtooth", 0.07, 0, 370); this.tone(370, 0.32, "sawtooth", 0.07, 0.34, 349); this.tone(349, 0.7, "sawtooth", 0.07, 0.68, 290); },
+  whoosh() { this.tone(1200, 0.3, "sine", 0.08, 0, 180); },
+  twist() { this.tone(300, 0.18, "square", 0.06, 0, 600); this.tone(600, 0.25, "square", 0.06, 0.18, 300); },
+  fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i > 3 ? 0.45 : 0.2, "triangle", 0.13, i * 0.14)); }
+};
+
+function confetti(colors) {
+  if (reducedMotion()) return;
+  const cv = $("fx"), ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const parts = [];
+  for (let i = 0; i < 160; i++) {
+    const left = i % 2 === 0;
+    parts.push({ x: left ? -10 : innerWidth + 10, y: innerHeight * 0.75, vx: (left ? 1 : -1) * (6 + Math.random() * 10), vy: -(10 + Math.random() * 13),
+      w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length] });
+  }
+  const start = performance.now();
+  (function frame(now) {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += 0.38; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if (now - start < 3200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  })(start);
+}
+const COLORS = ["#f3c331", "#ff7357", "#38d47c", "#f4f6f1", "#0f8a51"];
+
+// ------------------------------------------------------------------------------------------ rivalry + records
+const pairKey = (a, b) => "rivalry." + [a, b].map((s) => s.trim().toLowerCase()).sort().join("|");
+function rivalryText(a, b) {
+  const r = store.get(pairKey(a, b), null);
+  if (!r || !r.games) return `First game between ${a} and ${b}. Make it count.`;
+  const wa = r.wins[a.toLowerCase()] || 0, wb = r.wins[b.toLowerCase()] || 0;
+  return `All-time: ${a} ${wa} · ${b} ${wb}${r.ties ? ` · ${plural(r.ties, "tie")}` : ""}`;
+}
+function recordRivalry(a, b, winner) {
+  const k = pairKey(a, b), r = store.get(k, { wins: {}, ties: 0, games: 0 });
+  r.games++;
+  if (winner === null) r.ties++; else r.wins[winner.toLowerCase()] = (r.wins[winner.toLowerCase()] || 0) + 1;
+  store.set(k, r);
+}
+
+// ------------------------------------------------------------------------------------------ setup screen
+const SEGS = [["mode", "mode"], ["rounds", "rounds"], ["difficulty", "difficulty"], ["clockOpt", "clock"], ["twists", "twists"]];
+let surprising = false;
+
+function renderSetup() {
+  $("packs").innerHTML = "";
+  for (const [key, p] of Object.entries(PACKS)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pack"; b.dataset.v = key;
+    b.setAttribute("aria-pressed", String(cfg.pack === key));
+    b.innerHTML = `<strong></strong><span></span><span></span>`;
+    b.children[0].textContent = p.title;
+    b.children[1].textContent = p.blurb;
+    b.children[2].textContent = `${p.towns.length} towns`;
+    b.onclick = () => { if (surprising) return; cfg.pack = key; store.set("pack", key); renderSetup(); b.focus(); };
+    $("packs").appendChild(b);
+  }
+  for (const [id, key] of SEGS) {
+    for (const b of $(id).children) {
+      b.setAttribute("aria-pressed", String(String(cfg[key]) === b.dataset.v));
+      b.onclick = () => {
+        if (surprising) return;
+        cfg[key] = typeof cfg[key] === "number" ? +b.dataset.v : b.dataset.v;
+        store.set(key, cfg[key]);
+        renderSetup();
+      };
+    }
+  }
+  const trip = cfg.mode === "trip";
+  for (const b of $("rounds").children) b.disabled = trip;
+  $("name2").disabled = trip;
+  $("name1Label").textContent = trip ? "Team name" : "Player 1";
+  $("name1").placeholder = trip ? "Team" : "Player 1";
+  $("modeNote").textContent = trip
+    ? `Road Trip: team up and pick together. ${TRIP_TIRES} wrong answers and you're out of spare tires. How many towns can you clear?`
+    : "Head to Head: take turns locking in secret guesses. Twist rounds are worth +50, three right in a row adds +25 a round, and the final round counts double.";
+  updateRivalry();
+}
+
+function updateRivalry() {
+  const a = $("name1").value.trim() || "Player 1", b = $("name2").value.trim() || "Player 2";
+  if (cfg.mode === "trip") {
+    const best = store.get("trip.best." + cfg.pack, null);
+    $("rivalry").textContent = best ? `Best ${PACKS[cfg.pack].title} trip: ${plural(best.towns, "town")}, ${fmt(best.miles)} miles` : "No road trips on this pack yet.";
+  } else {
+    $("rivalry").textContent = rivalryText(a, b);
+  }
+}
+
+function show(screen) {
+  for (const id of ["setup", "game", "end"]) $(id).hidden = id !== screen;
+}
+
+// Auto-pick the whole setup: spin through the packs, land on one, roll the rest.
+async function surprise() {
+  if (surprising) return;
+  surprising = true;
+  const keys = Object.keys(PACKS), target = rand(keys.length), btns = [...$("packs").children];
+  const hops = keys.length * 3 + target;
+  $("surpriseNote").textContent = "Spinning…";
+  for (let k = 0; k <= hops; k++) {
+    btns.forEach((b, i) => b.classList.toggle("flash", i === k % keys.length));
+    sfx.tick();
+    await sleep(reducedMotion() ? 20 : 50 + k * k * 1.6);
+  }
+  cfg.pack = keys[target];
+  cfg.rounds = [5, 10, 15][rand(3)];
+  cfg.difficulty = Math.random() < 0.5 ? "easy" : "hard";
+  cfg.twists = "on";
+  if (Math.random() < 0.5 && !cfg.clock) cfg.clock = 30;
+  for (const k of ["pack", "rounds", "difficulty", "twists", "clock"]) store.set(k, cfg[k]);
+  surprising = false;
+  renderSetup();
+  sfx.honk();
+  const parts = [PACKS[cfg.pack].title, cfg.mode === "duel" ? `${cfg.rounds} rounds` : "Road Trip", cfg.difficulty, cfg.clock ? `${cfg.clock}s clock` : "no clock"];
+  $("surpriseNote").textContent = "Surprise! " + parts.join(" · ");
+  await sleep(1600);
+  if (!$("setup").hidden) startGame();
+}
+
+// ------------------------------------------------------------------------------------------ game flow
+function startGame() {
+  const names = [$("name1").value.trim() || (cfg.mode === "trip" ? "Team" : "Player 1"), $("name2").value.trim() || "Player 2"];
+  store.set("name1", names[0]); store.set("name2", names[1]);
+  const pack = PACKS[cfg.pack];
+  const pool = pack.towns.map(toTown).filter((t, i, a) => a.findIndex((u) => u.name === t.name) === i);
+  const duel = cfg.mode === "duel";
+  G = {
+    duel, names, pack, pool, round: 0, rounds: duel ? Math.min(cfg.rounds, pool.length) : Infinity, order: shuffle(pool),
+    scores: [0, 0], streak: [0, 0], bestStreak: [0, 0], right: [0, 0], autos: [0, 0], twistRight: [0, 0], clutch: [false, false], lifeline: [true, true],
+    trip: { tires: TRIP_TIRES, cleared: 0, miles: 0, hints: TRIP_HINTS, prev: null, streak: 0, best: 0 },
+    log: [], next: null, cur: null, spinning: false, clockPending: false
+  };
+  $("packLabel").textContent = pack.title;
+  $("surpriseNote").textContent = "";
+  show("game");
+  wakeLock();
+  G.next = prepare(townFor(0));
+  playRound();
+}
+
+// Road Trip never ends on its own, so keep extending the itinerary.
+function townFor(n) {
+  while (n >= G.order.length) {
+    let more = shuffle(G.pool);
+    if (more[0].name === G.order[G.order.length - 1].name) more.push(more.shift());
+    G.order = G.order.concat(more);
+  }
+  return G.order[n];
+}
+
+// Look up the street for a round in the background while the current round is played.
+function prepare(town) {
+  return findSpot(town, G.pack.spread).then((pano) => ({ town, pano })).catch((e) => ({ town, pano: null, error: e }));
+}
+
+async function playRound() {
+  const n = G.round;
+  $("reveal").hidden = true;
+  setHint(HINT_TEXT);
+  stopClock(); $("clock").hidden = true;
+  setTwist(null); $("banner").hidden = true;
+  setLoading(true, "Driving to the next town…", "");
+  const r = await G.next;
+  if (!r.pano) {
+    if (r.error && /fetch|network/i.test(String(r.error.message || r.error))) {
+      setLoading(true, "Can't reach Google Street View", "Check the internet connection, then press Try again.");
+      showRetry();
+      return;
+    }
+    // Swap in another town so the game never stalls on one bad lookup.
+    const spare = shuffle(G.pool.filter((t) => t.name !== r.town.name))[0];
+    G.order[n] = spare;
+    G.next = prepare(spare);
+    return playRound();
+  }
+  const final = G.duel && n === G.rounds - 1;
+  const twist = cfg.twists === "on" && n > 0 && Math.random() < 0.3 ? TWISTS[rand(TWISTS.length)] : null;
+  const worth = (BASE_POINTS + (twist ? TWIST_BONUS : 0)) * (final ? 2 : 1);
+  G.cur = {
+    town: r.town, pano: r.pano, heading: Math.round(r.pano.heading + (Math.random() < 0.5 ? 0 : 180)) % 360,
+    choices: makeChoices(r.town, G.pool), picks: G.duel ? [null, null] : [null], auto: [false, false], hint: false,
+    turn: G.duel ? n % 2 : 0, twist, final, worth, removed: []
+  };
+  if (n + 1 < G.rounds) G.next = prepare(townFor(n + 1));
+  loadView();
+  renderAnswers();
+  renderHud();
+  renderTurn();
+  if (twist || final) showBanner(twist, final, worth);
+}
+
+function showBanner(twist, final, worth) {
+  const b = $("banner");
+  b.className = "banner" + (final ? " final" : "");
+  const title = [final ? "Final round · double points" : "", twist ? "Twist: " + twist.name : ""].filter(Boolean).join(" + ");
+  b.innerHTML = `<span></span><small></small>`;
+  b.children[0].textContent = title;
+  b.children[1].textContent = (G.duel ? `Worth ${worth} points. ` : "") + (twist ? twist.desc : "Winner takes all!");
+  b.hidden = false;
+  sfx.twist();
+}
+
+function setTwist(twist) {
+  const sv = $("sv");
+  sv.className = twist ? "twist-" + twist.id : "";
+  $("coverBr").hidden = !(twist && twist.id === "flip");
+}
+
+function loadView() {
+  const p = G.cur.pano;
+  $("sv").src = `https://www.google.com/maps/embed?pb=!4v${Date.now()}!6m8!1m7!1s${encodeURIComponent(p.id)}!2m2!1d${p.lat}!2d${p.lng}!3f${G.cur.heading}!4f0!5f0.7820865974627469`;
+  $("sv").onload = () => setLoading(false);
+  setTimeout(() => setLoading(false), 4000);
+}
+
+function setLoading(on, text, sub) {
+  const wasOn = !$("loading").hidden;
+  $("loading").hidden = !on;
+  if (text) $("loadingText").textContent = text;
+  $("loadingSub").textContent = sub || "";
+  if (!on && wasOn && G && G.cur) {
+    if (G.cur.turn !== null && G.cur.twist && !$("sv").className) setTwist(G.cur.twist);   // start twists once the street is showing
+    if (G.clockPending) startClock();
+  }
+}
+
+// Back to the default line, unless a hint was used this round (both players should keep seeing it).
+function resetHint() {
+  const msg = G && G.cur && G.cur.hintMsg;
+  setHint(msg || HINT_TEXT, !!msg);
+}
+
+function setHint(text, alert) {
+  $("hintLine").textContent = text;
+  $("hintLine").classList.toggle("alert", !!alert);
+}
+
+function showRetry() {
+  $("answers").innerHTML = "";
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "next"; b.textContent = "Try again";
+  b.onclick = () => { G.next = prepare(townFor(G.round)); playRound(); };
+  $("answers").appendChild(b);
+  b.focus();
+}
+
+const DICE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="16" r="1.4" fill="currentColor"/></svg>`;
+
+function renderAnswers() {
+  const box = $("answers");
+  box.innerHTML = "";
+  G.cur.choices.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "signbtn"; b.dataset.i = i;
+    b.innerHTML = `<span class="key">${i + 1}</span><span class="town"></span><span class="state"></span><span class="picks"></span>`;
+    b.querySelector(".town").textContent = t.name;
+    b.querySelector(".state").textContent = regionName(t);
+    b.onclick = () => pick(i);
+    box.appendChild(b);
+  });
+  const a = document.createElement("button");
+  a.type = "button"; a.className = "autobtn"; a.id = "autoBtn"; a.title = "Let the game pick for you (A)";
+  a.innerHTML = `${DICE}<span>Auto pick</span><small>A</small>`;
+  a.onclick = () => autoPick(false);
+  box.appendChild(a);
+}
+
+const signs = () => [...$("answers").querySelectorAll(".signbtn")];
+
+function applyRemoved() {
+  const c = G.cur;
+  signs().forEach((b, i) => {
+    const gone = c.removed.includes(i) && c.turn !== null;
+    b.classList.toggle("gone", gone);
+    b.disabled = gone || c.turn === null;
+  });
+}
+
+function renderTurn() {
+  const c = G.cur, strip = $("strip");
+  strip.classList.toggle("turn-2", G.duel && c.turn === 1);
+  strip.classList.toggle("team", !G.duel);
+  $("prompt").innerHTML = '<span class="name"></span>, which town is this?';
+  $("prompt").querySelector(".name").textContent = G.duel ? G.names[c.turn] : G.names[0];
+  for (const id of ["turnL", "turnR", "newSpot", "hintBtn"]) $(id).hidden = false;
+  $("autoBtn").disabled = false;
+  // hint
+  if (G.duel) {
+    $("hintLabel").textContent = "Hint";
+    $("hintBtn").disabled = c.hint;
+    $("hintBtn").title = "Show the state or country; halves this round's points (H)";
+  } else {
+    $("hintLabel").textContent = `Hint (${G.trip.hints} left)`;
+    $("hintBtn").disabled = c.hint || G.trip.hints <= 0;
+    $("hintBtn").title = `Show the state or country; ${TRIP_HINTS} per trip (H)`;
+  }
+  // 50/50: only for the second picker, once per game
+  const second = G.duel && c.picks[1 - c.turn] !== null;
+  $("lifeBtn").hidden = !(second && G.lifeline[c.turn]);
+  $("lifeBtn").disabled = c.removed.length > 0;
+  if (second && G.lifeline[c.turn] && !c.hint) setHint(`${G.names[c.turn]}, you're picking second: your 50/50 (L) knocks out two wrong towns. One per game.`);
+  applyRemoved();
+  renderHud();
+  const first = signs().find((b) => !b.disabled);
+  if (first) first.focus({ preventScroll: true });
+  startClock();
+}
+
+function renderHud() {
+  const rows = $("hudRows");
+  rows.innerHTML = "";
+  const row = (cls, nameText, value, extra) => {
+    const d = document.createElement("div");
+    d.className = "score " + cls;
+    d.innerHTML = `<span class="who"><i class="dot"></i><span class="nm"></span></span><span class="num"></span>`;
+    d.querySelector(".nm").textContent = nameText;
+    if (extra) d.querySelector(".who").appendChild(extra);
+    if (typeof value === "string" || typeof value === "number") d.querySelector(".num").textContent = value; else d.querySelector(".num").appendChild(value);
+    rows.appendChild(d);
+  };
+  const chip = (cls, text) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; };
+  if (G.duel) {
+    $("hudLabel").innerHTML = `Round <b>${G.round + 1}</b> of <b>${G.rounds}</b>`;
+    G.names.forEach((n, k) => {
+      const c = G.cur;
+      let extra = null;
+      if (c && c.turn !== null && c.picks[k] !== null) extra = chip("lock", "Locked in");
+      else if (G.streak[k] >= 3) extra = chip("hot", `${G.streak[k]} in a row`);
+      row("p" + (k + 1), n, G.scores[k], extra);
+    });
+  } else {
+    $("hudLabel").innerHTML = `Town <b>${G.round + 1}</b>`;
+    row("team", "Towns cleared", G.trip.cleared, G.trip.streak >= 3 ? chip("hot", `${G.trip.streak} in a row`) : null);
+    const tires = document.createElement("span");
+    tires.className = "tires";
+    for (let i = 0; i < TRIP_TIRES; i++) { const t = document.createElement("i"); t.className = "tire" + (i < G.trip.tires ? "" : " flat"); tires.appendChild(t); }
+    row("team", "Spare tires", tires);
+    row("team", "Miles driven", fmt(G.trip.miles));
+  }
+}
+
+function pick(i, auto) {
+  const c = G && G.cur;
+  if (!c || c.turn === null || G.spinning || c.removed.includes(i)) return;
+  stopClock();
+  c.picks[c.turn] = i;
+  c.auto[c.turn] = !!auto;
+  if (auto && G.duel) G.autos[c.turn]++;
+  sfx.lock();
+  if (G.duel && c.picks.some((p) => p === null)) {
+    c.turn = 1 - c.turn;
+    resetHint();
+    renderTurn();
+    return;
+  }
+  reveal();
+}
+
+// Roulette across the signs that slows down and lands on a random town.
+function autoPick(fromClock) {
+  const c = G && G.cur;
+  if (!c || c.turn === null || G.spinning) return;
+  stopClock();
+  const all = signs(), avail = all.map((b, i) => i).filter((i) => !c.removed.includes(i));
+  const target = rand(avail.length), hops = avail.length * 3 + target;
+  G.spinning = true;
+  $("autoBtn").disabled = true;
+  setHint(fromClock ? "Time's up! The game is picking for you…" : "Auto pick is spinning…", true);
+  let k = 0;
+  (function step() {
+    all.forEach((b) => b.classList.remove("spin"));
+    const idx = avail[k % avail.length];
+    all[idx].classList.add("spin");
+    sfx.tick();
+    if (k >= hops) {
+      setTimeout(() => { all[idx].classList.remove("spin"); G.spinning = false; resetHint(); pick(idx, true); }, 500);
+      return;
+    }
+    k++;
+    setTimeout(step, reducedMotion() ? 30 : 45 + k * k * 1.4);
+  })();
+}
+
+// ------------------------------------------------------------------------------------------ shot clock
+const clock = { timer: 0, left: 0, total: 0 };
+function startClock() {
+  stopClock();
+  if (!cfg.clock || !G || !G.cur || G.cur.turn === null) { $("clock").hidden = true; return; }
+  if (!$("loading").hidden) { G.clockPending = true; return; }
+  G.clockPending = false;
+  clock.left = clock.total = cfg.clock;
+  $("clock").hidden = false;
+  drawClock();
+  clock.timer = setInterval(() => {
+    clock.left--;
+    drawClock();
+    if (clock.left > 0 && clock.left <= 5) sfx.warn();
+    if (clock.left <= 0) { stopClock(); autoPick(true); }
+  }, 1000);
+}
+function stopClock() { clearInterval(clock.timer); clock.timer = 0; if (G) G.clockPending = false; }
+function drawClock() {
+  $("clockNum").textContent = clock.left;
+  $("clockBar").style.transform = `scaleX(${Math.max(0, clock.left / clock.total)})`;
+  $("clock").classList.toggle("low", clock.left <= 5);
+}
+
+// ------------------------------------------------------------------------------------------ reveal
+function reveal() {
+  const c = G.cur;
+  stopClock(); $("clock").hidden = true;
+  c.turn = null;
+  setTwist(null); $("banner").hidden = true;
+  const right = c.choices.findIndex((t) => t.name === c.town.name);
+  const worth = c.hint ? Math.round(c.worth / 2) : c.worth;
+  const got = c.picks.map((p) => p === right);
+  const gains = [];
+
+  if (G.duel) {
+    got.forEach((ok, k) => {
+      let pts = 0, bonus = 0;
+      if (ok) {
+        G.streak[k]++; G.right[k]++;
+        if (c.twist) G.twistRight[k]++;
+        if (c.final) G.clutch[k] = true;
+        pts = worth;
+        if (G.streak[k] >= 3) bonus = STREAK_BONUS;
+        G.scores[k] += pts + bonus;
+      } else {
+        G.streak[k] = 0;
+      }
+      G.bestStreak[k] = Math.max(G.bestStreak[k], G.streak[k]);
+      gains.push({ pts, bonus });
+    });
+  } else {
+    c.miles = G.trip.prev ? km(G.trip.prev, c.town) * 0.621371 : 0;
+    G.trip.miles += c.miles;
+    G.trip.prev = c.town;
+    if (got[0]) { G.trip.cleared++; G.trip.streak++; G.trip.best = Math.max(G.trip.best, G.trip.streak); }
+    else { G.trip.tires--; G.trip.streak = 0; }
+  }
+  G.log.push({ town: label(c.town), picks: c.picks.map((p) => c.choices[p].name), got, auto: c.auto.slice(), twist: c.twist && c.twist.name, final: c.final });
+
+  signs().forEach((b, i) => {
+    b.disabled = true;
+    b.classList.remove("gone");
+    b.classList.toggle("right", i === right);
+    b.classList.toggle("dim", i !== right);
+    const chips = b.querySelector(".picks");
+    c.picks.forEach((p, k) => {
+      if (p !== i) return;
+      const s = document.createElement("span");
+      s.className = "chip " + (G.duel ? "p" + (k + 1) : "team");
+      s.textContent = (G.duel ? G.names[k] : G.names[0]) + (c.auto[k] ? " · auto" : "");
+      chips.appendChild(s);
+    });
+  });
+  $("autoBtn").disabled = true;
+  for (const id of ["turnL", "turnR", "newSpot", "hintBtn", "lifeBtn"]) $(id).hidden = true;
+  $("strip").classList.remove("turn-2");
+  if (G.duel) {
+    $("prompt").textContent = got[0] && got[1] ? "You both got it!" : got[0] || got[1] ? `${G.names[got[0] ? 0 : 1]} got it!` : "Nobody got that one";
+  } else {
+    $("prompt").textContent = got[0] ? "Town cleared!" : G.trip.tires > 0 ? "Flat tire!" : "Out of spare tires!";
+  }
+  setHint("");
+  renderHud();
+
+  $("rvTown").textContent = fullLabel(c.town);
+  $("rvAddr").textContent = c.pano.address.join(", ");
+  const box = $("rvResults");
+  box.innerHTML = "";
+  c.picks.forEach((p, k) => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "result " + (G.duel ? "p" + (k + 1) : "team");
+    rowEl.innerHTML = `<span class="mark ${got[k] ? "ok" : "no"}">${got[k] ? "✓" : "✗"}</span><span><span class="who"></span> <span class="said"></span></span><span class="pts"></span>`;
+    rowEl.querySelector(".who").textContent = G.duel ? G.names[k] : G.names[0];
+    rowEl.querySelector(".said").textContent = "said " + c.choices[p].name + (c.auto[k] ? " (auto pick)" : "");
+    if (G.duel) {
+      const g = gains[k];
+      rowEl.querySelector(".pts").textContent = "+" + (g.pts + g.bonus);
+      if (g.bonus) { const s = document.createElement("small"); s.textContent = `streak +${g.bonus}`; rowEl.querySelector(".pts").appendChild(s); }
+    }
+    box.appendChild(rowEl);
+  });
+  if (!G.duel) {
+    const note = document.createElement("p");
+    note.className = "trip-note " + (got[0] ? "ok" : "flat");
+    const leg = c.miles ? ` ${fmt(c.miles)} miles from the last stop.` : "";
+    note.textContent = got[0] ? `Nice!${leg}` : G.trip.tires > 0 ? `${plural(G.trip.tires, "spare tire")} left.${leg}` : `That was the last spare.${leg}`;
+    box.appendChild(note);
+  }
+  $("rvMap").src = `https://maps.google.com/maps?q=${c.pano.lat},${c.pano.lng}&z=${G.pack.region === "country" ? 4 : 7}&output=embed`;
+  const over = G.duel ? G.round + 1 >= G.rounds : G.trip.tires <= 0;
+  $("nextBtn").textContent = over ? (G.duel ? "See who won" : "See your trip") : "Next town";
+  $("reveal").hidden = false;
+  $("nextBtn").focus({ preventScroll: true });
+
+  if (got.some(Boolean)) {
+    sfx.honk();
+    confetti(G.duel ? got.map((ok, k) => (ok ? COLORS[k] : null)).filter(Boolean).concat(COLORS[2], COLORS[3]) : COLORS);
+  } else {
+    sfx.wah();
+  }
+}
+
+function nextRound() {
+  G.round++;
+  if (G.duel ? G.round >= G.rounds : G.trip.tires <= 0) return endGame();
+  playRound();
+}
+
+// ------------------------------------------------------------------------------------------ end
+function endGame() {
+  show("end");
+  $("awards").innerHTML = "";
+  $("finals").innerHTML = "";
+  $("record").hidden = true;
+  const card = (cls, title, value, sub) => {
+    const d = document.createElement("div");
+    d.className = "final " + cls;
+    d.innerHTML = `<span></span><b></b><span class="said"></span>`;
+    d.children[0].textContent = title; d.children[1].textContent = value; d.children[2].textContent = sub;
+    $("finals").appendChild(d);
+  };
+  const t = $("logTable");
+
+  if (G.duel) {
+    const [a, b] = G.scores;
+    const winner = a === b ? null : G.names[a > b ? 0 : 1];
+    $("endPack").textContent = `${G.pack.title} · ${plural(G.rounds, "town")}`;
+    $("winner").textContent = winner ? `${winner} wins!` : `It's a tie at ${a}!`;
+    G.names.forEach((n, k) => card("p" + (k + 1), n, G.scores[k], `${G.right[k]} of ${G.rounds} towns right`));
+    recordRivalry(G.names[0], G.names[1], winner);
+    $("rivalLine").textContent = rivalryText(G.names[0], G.names[1]);
+    renderAwards();
+    t.innerHTML = "<thead><tr><th>#</th><th>Town</th><th></th><th></th></tr></thead><tbody></tbody>";
+    t.querySelectorAll("th")[2].textContent = G.names[0];
+    t.querySelectorAll("th")[3].textContent = G.names[1];
+    G.log.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${i + 1}</td><td></td><td class="${r.got[0] ? "ok" : "no"}"></td><td class="${r.got[1] ? "ok" : "no"}"></td>`;
+      tr.children[1].textContent = r.town;
+      if (r.twist || r.final) { const s = document.createElement("span"); s.className = "tag2"; s.textContent = "  " + [r.final ? "Double points" : "", r.twist || ""].filter(Boolean).join(" · "); tr.children[1].appendChild(s); }
+      [0, 1].forEach((k) => { tr.children[2 + k].textContent = (r.got[k] ? "✓ " : "✗ ") + r.picks[k] + (r.auto[k] ? " (auto)" : ""); });
+      t.tBodies[0].appendChild(tr);
+    });
+    sfx.fanfare();
+    confetti(winner ? [COLORS[a > b ? 0 : 1], COLORS[3], COLORS[2]] : COLORS);
+  } else {
+    const key = "trip.best." + cfg.pack, best = store.get(key, null);
+    const isRecord = G.trip.cleared > 0 && (!best || G.trip.cleared > best.towns || (G.trip.cleared === best.towns && G.trip.miles > best.miles));
+    if (isRecord) store.set(key, { towns: G.trip.cleared, miles: Math.round(G.trip.miles) });
+    $("endPack").textContent = `${G.pack.title} · Road Trip · ${G.names[0]}`;
+    $("winner").textContent = G.trip.cleared ? `You cleared ${plural(G.trip.cleared, "town")}!` : "Stranded at the first stop!";
+    $("record").hidden = !isRecord;
+    card("team", "Towns cleared", G.trip.cleared, `out of ${plural(G.log.length, "stop")}`);
+    card("team", "Miles driven", fmt(G.trip.miles), "between the towns you visited");
+    card("team", "Longest streak", G.trip.best, "right in a row");
+    const now = store.get(key, null);
+    $("rivalLine").textContent = now ? `Best ${G.pack.title} trip: ${plural(now.towns, "town")}, ${fmt(now.miles)} miles` : "";
+    t.innerHTML = "<thead><tr><th>#</th><th>Town</th><th>Your pick</th></tr></thead><tbody></tbody>";
+    G.log.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${i + 1}</td><td></td><td class="${r.got[0] ? "ok" : "no"}"></td>`;
+      tr.children[1].textContent = r.town;
+      tr.children[2].textContent = (r.got[0] ? "✓ " : "✗ ") + r.picks[0] + (r.auto[0] ? " (auto)" : "");
+      t.tBodies[0].appendChild(tr);
+    });
+    sfx.fanfare();
+    if (G.trip.cleared) confetti(COLORS);
+  }
+  $("againBtn").focus({ preventScroll: true });
+}
+
+function renderAwards() {
+  const awards = [];
+  const leader = (arr) => (arr[0] === arr[1] ? -1 : arr[0] > arr[1] ? 0 : 1);
+  let k = leader(G.right);
+  if (k >= 0) awards.push({ k, title: "Sharpshooter", why: `Most towns right (${G.right[k]})` });
+  k = leader(G.bestStreak);
+  if (k >= 0 && G.bestStreak[k] >= 3) awards.push({ k, title: "Hot Streak", why: `${G.bestStreak[k]} right in a row` });
+  G.clutch.forEach((v, i) => { if (v) awards.push({ k: i, title: "Clutch", why: "Nailed the double-points final" }); });
+  k = leader(G.twistRight);
+  if (k >= 0 && G.twistRight[k] > 0) awards.push({ k, title: "Twist Tamer", why: `${plural(G.twistRight[k], "twist round")} right` });
+  k = leader(G.autos);
+  if (k >= 0 && G.autos[k] >= 2) awards.push({ k, title: "Auto-Pilot", why: `Let the game pick ${G.autos[k]} times` });
+  if (!G.right[0] && !G.right[1]) awards.push({ k: -1, title: "Scenic Route", why: "Nobody got one right. Great views, though." });
+  for (const a of awards) {
+    const d = document.createElement("div");
+    d.className = "award";
+    d.innerHTML = `<strong></strong><span class="who"></span><span class="why"></span>`;
+    d.children[0].textContent = a.title;
+    d.children[1].textContent = a.k < 0 ? "Both of you" : G.names[a.k];
+    d.children[1].className = "who " + (a.k < 0 ? "" : "p" + (a.k + 1));
+    d.children[2].textContent = a.why;
+    $("awards").appendChild(d);
+  }
+}
+
+// ------------------------------------------------------------------------------------------ tools
+function turn(deg) {
+  if (!G || !G.cur || G.cur.turn === null) return;
+  G.cur.heading = (G.cur.heading + deg + 360) % 360;
+  loadView();
+}
+
+async function newSpot() {
+  const c = G && G.cur;
+  if (!c || c.turn === null) return;
+  $("newSpot").disabled = true;
+  setLoading(true, "Finding another street…", "");
+  try {
+    const p = await findSpot(c.town, G.pack.spread);
+    if (p) { c.pano = p; c.heading = Math.round(p.heading) % 360; }
+  } catch (e) {}
+  $("newSpot").disabled = false;
+  loadView();
+}
+
+function useHint() {
+  const c = G && G.cur;
+  if (!c || c.hint || c.turn === null) return;
+  if (!G.duel) {
+    if (G.trip.hints <= 0) return;
+    G.trip.hints--;
+    $("hintLabel").textContent = `Hint (${G.trip.hints} left)`;
+  }
+  c.hint = true;
+  $("hintBtn").disabled = true;
+  const where = regionName(c.town);
+  c.hintMsg = G.duel ? `Hint: it's somewhere in ${where}. This round is now worth ${Math.round(c.worth / 2)} points.` : `Hint: it's somewhere in ${where}.`;
+  resetHint();
+}
+
+function lifeline() {
+  const c = G && G.cur;
+  if (!G || !G.duel || !c || c.turn === null || G.spinning || c.removed.length) return;
+  const t = c.turn;
+  if (!G.lifeline[t] || c.picks[1 - t] === null) return;
+  G.lifeline[t] = false;
+  const right = c.choices.findIndex((x) => x.name === c.town.name);
+  c.removed = shuffle([0, 1, 2, 3].filter((i) => i !== right)).slice(0, 2);
+  $("lifeBtn").disabled = true;
+  sfx.whoosh();
+  applyRemoved();
+  setHint(`50/50 used: two wrong towns are out. ${G.names[t]}, it's one of the other two.` + (c.hintMsg ? " " + c.hintMsg : ""), true);
+  const first = signs().find((b) => !b.disabled);
+  if (first) first.focus({ preventScroll: true });
+}
+
+const SPEAKER_ON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+const SPEAKER_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>`;
+function drawSound() { $("soundBtn").innerHTML = cfg.sound ? SPEAKER_ON : SPEAKER_OFF; $("soundBtn").setAttribute("aria-pressed", String(cfg.sound)); }
+function toggleSound() { cfg.sound = !cfg.sound; store.set("sound", cfg.sound); drawSound(); sfx.lock(); }
+
+function fullscreen() {
+  const el = document.documentElement;
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  } catch (e) {}
+}
+
+async function wakeLock() {
+  try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+
+// Remote / keyboard: arrows move between buttons, OK/Enter presses, 1–4 pick, A auto pick, L 50/50, Q/E turn, N new street, H hint, M sound, F full screen.
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "f") return fullscreen();
+  if (k === "m") return toggleSound();
+  if ($("game").hidden) return;
+  if (G && G.cur && G.cur.turn !== null && !G.spinning) {
+    if (/^[1-4]$/.test(k)) return pick(+k - 1);
+    if (k === "a") return autoPick(false);
+    if (k === "l") return lifeline();
+    if (k === "q") return turn(-90);
+    if (k === "e") return turn(90);
+    if (k === "n") return newSpot();
+    if (k === "h") return useHint();
+  }
+  if (k.startsWith("arrow")) {
+    const items = [...document.querySelectorAll("#game button:not([hidden]):not(:disabled)")].filter((b) => b.offsetParent);
+    const i = items.indexOf(document.activeElement);
+    const step = k === "arrowleft" || k === "arrowup" ? -1 : 1;
+    const nextEl = items[(i + step + items.length) % items.length] || items[0];
+    if (nextEl) { e.preventDefault(); nextEl.focus(); }
+  }
+});
+
+// After someone clicks into Street View the keyboard belongs to Google's frame; take it back for the remote.
+window.addEventListener("blur", () => setTimeout(() => {
+  if (document.activeElement !== $("sv") || $("game").hidden) return;
+  const target = $("reveal").hidden ? signs().find((b) => !b.disabled) : $("nextBtn");
+  if (target) target.focus({ preventScroll: true });
+}, 1200));
+
+$("startBtn").onclick = () => { if (!surprising) { sfx.honk(); startGame(); } };
+$("surpriseBtn").onclick = surprise;
+$("nextBtn").onclick = nextRound;
+$("turnL").onclick = () => turn(-90);
+$("turnR").onclick = () => turn(90);
+$("newSpot").onclick = newSpot;
+$("hintBtn").onclick = useHint;
+$("lifeBtn").onclick = lifeline;
+$("soundBtn").onclick = toggleSound;
+$("fsBtn").onclick = fullscreen;
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { show("setup"); renderSetup(); $("startBtn").focus({ preventScroll: true }); };
+$("name1").addEventListener("input", updateRivalry);
+$("name2").addEventListener("input", updateRivalry);
+
+$("name1").value = store.get("name1", $("name1").value);
+$("name2").value = store.get("name2", $("name2").value);
+drawSound();
+renderSetup();
+$("startBtn").focus({ preventScroll: true });
+</script>
+</body>
+</html>
