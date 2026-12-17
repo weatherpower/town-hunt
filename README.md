@@ -17,6 +17,7 @@ A free couch game for two. Google Street View drops you somewhere real, you look
 
 - **Towns:** Red River Country, All Over Oklahoma, Coast to Coast and Around the World.
 - **Railroads:**
+  - *Red River Rails:* Southeast Oklahoma and Arkansas, 73 road crossings on 22 railroads: Kiamichi, CPKC, Union Pacific, BNSF, Texas Oklahoma & Eastern, De Queen & Eastern, Arkansas Southern, Arkansas-Oklahoma, Arkansas & Missouri, Missouri & Northern Arkansas, Arkansas Midland, Little Rock & Western and more. On Hard, the wrong answers are the railroads closest to the right one.
   - *Class I Mainlines:* BNSF, Union Pacific, CSX, Norfolk Southern, CPKC and CN, at depots and crossings where only that railroad runs.
   - *Short Lines & Scenic Trains:* Kiamichi, Arkansas & Missouri, Durango & Silverton, Cumbres & Toltec, Great Smoky Mountains, Alaska Railroad, Florida East Coast, Wheeling & Lake Erie, the Pikes Peak and Mount Washington cogs, and more.
 

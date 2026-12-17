@@ -518,6 +518,36 @@ const PACKS = {
 // [railroad, town, state/province, lat, lng]: a depot, grade crossing or main street where that railroad's tracks
 // are in view. The camera turns to face the spot, so put the coordinates on the tracks, not the middle of town.
 const RAIL_PACKS = {
+  redrails: {
+    title: "Red River Rails", blurb: "Southeast Oklahoma & Arkansas: Kiamichi, CPKC, UP and the short lines", region: "state",
+    spots: [
+      ["KRR","Durant","OK",33.98030,-96.30325],["KRR","Fort Towson","OK",34.01683,-95.26485],["KRR","Hugo","OK",34.05514,-95.53445],
+      ["KRR","Idabel","OK",33.89341,-94.82892],["KRR","Millerton","OK",33.98955,-95.02626],["KRR","Soper","OK",34.03086,-95.69528],
+      ["CPKC","Cameron","OK",35.13085,-94.53593],["CPKC","Grannis","AR",34.19885,-94.34931],["CPKC","Heavener","OK",34.88928,-94.60292],
+      ["CPKC","Mena","AR",34.58271,-94.23646],["CPKC","Poteau","OK",35.04760,-94.61947],["UP","Cherry Valley","AR",35.39508,-90.75444],
+      ["UP","Harrisburg","AR",35.53010,-90.72375],["UP","Kensett","AR",35.26029,-91.63897],["UP","Kiowa","OK",34.71908,-95.90746],
+      ["UP","Mayflower","AR",34.93214,-92.44650],["BNSF","Blytheville","AR",35.84271,-89.91433],["BNSF","Marion","AR",35.16871,-90.12725],
+      ["BNSF","Turrell","AR",35.40265,-90.23400],["TOE","Broken Bow","OK",34.02731,-94.75698],["TOE","Eagletown","OK",34.03270,-94.58276],
+      ["TOE","Idabel","OK",34.03353,-94.90918],["TOE","Valliant","OK",34.02488,-95.08701],["DQE","De Queen","AR",34.02877,-94.34308],
+      ["DQE","Dierks","AR",34.11768,-94.01579],["DQE","Lockesburg","AR",33.97012,-94.17442],["DQE","Nashville","AR",34.08456,-93.86935],
+      ["ARSO","Ashdown","AR",33.67668,-93.98754],["ARSO","Mineral Springs","AR",33.87332,-93.91316],["ARSO","Saratoga","AR",33.76749,-93.91287],
+      ["ARSO","Waldron","AR",34.93314,-94.25798],["AOK","Howe","OK",34.95126,-94.64051],["AOK","McAlester","OK",34.88045,-95.60835],
+      ["AOK","Red Oak","OK",34.94367,-95.16511],["AOK","Wilburton","OK",34.91874,-95.27147],["AOK","Wister","OK",34.95715,-94.83374],
+      ["AM","Fort Smith","AR",35.31240,-94.43314],["AM","Rogers","AR",36.39244,-94.08323],["AM","Van Buren","AR",35.43950,-94.34572],
+      ["AM","West Fork","AR",35.93995,-94.18854],["FSR","Barling","AR",35.32161,-94.29745],["FSR","Fort Smith","AR",35.35657,-94.42306],
+      ["MNA","Batesville","AR",35.76824,-91.55839],["MNA","Harrison","AR",36.31292,-92.98171],["MNA","Mountain View","AR",35.92878,-92.09234],
+      ["MNA","Salesville","AR",36.22062,-92.31836],["MNA","Yellville","AR",36.24349,-92.70736],["AKMD","Dermott","AR",33.52675,-91.46851],
+      ["AKMD","Hot Springs","AR",34.49463,-93.00424],["AKMD","Malvern","AR",34.42890,-92.84745],["AKMD","Tillar","AR",33.65073,-91.37593],
+      ["AKMD","Wilmar","AR",33.62698,-91.93957],["LRWN","Adona","AR",35.04524,-92.84404],["LRWN","Bigelow","AR",34.99076,-92.62267],
+      ["LRWN","Casa","AR",35.02791,-93.07179],["LRWN","Little Rock","AR",34.78808,-92.35315],["LRWN","Ola","AR",35.03315,-93.21739],
+      ["LNW","Emerson","AR",33.06082,-93.18234],["LNW","Magnolia","AR",33.20303,-93.22826],["LNW","McNeil","AR",33.34488,-93.21198],
+      ["FP","Banks","AR",33.68090,-92.35416],["FP","Crossett","AR",33.21886,-91.98579],["FP","Hermitage","AR",33.38356,-92.15130],
+      ["FP","New Edinburg","AR",33.76370,-92.37210],["NLA","Dermott","AR",33.51835,-91.33514],["NLA","Lake Village","AR",33.32085,-91.28746],
+      ["NLA","McGehee","AR",33.60698,-91.36595],["WSR","Warren","AR",33.60860,-92.07073],["OUCH","El Dorado","AR",33.13517,-92.64916],
+      ["EDW","El Dorado","AR",33.18997,-92.69485],["DR","Russellville","AR",35.27291,-93.12649],["PNW","Prescott","AR",33.79940,-93.38828],
+      ["ALM","Crossett","AR",33.12777,-91.89414]
+    ]
+  },
   classone: {
     title: "Class I Mainlines", blurb: "The big six: BNSF, Union Pacific, CSX, Norfolk Southern, CPKC and CN", region: "state",
     spots: [
@@ -563,6 +593,23 @@ const RAILROADS = {
   CPKC: { name: "Canadian Pacific Kansas City", sub: "CPKC", fact: "Headquartered in Calgary, Alberta", color: "#c8102e" },
   CN: { name: "Canadian National", sub: "CN", fact: "Headquartered in Montreal, Quebec", color: "#d52b1e" },
   KRR: { name: "Kiamichi Railroad", sub: "Short line", fact: "Home base: Hugo, Oklahoma", color: "#f2b630" },
+  TOE: { name: "Texas, Oklahoma & Eastern", sub: "Short line", fact: "", color: "#2c9a52" },
+  DQE: { name: "De Queen & Eastern", sub: "Short line", fact: "", color: "#c8102e" },
+  ARSO: { name: "Arkansas Southern", sub: "Short line", fact: "", color: "#f26a21" },
+  AOK: { name: "Arkansas-Oklahoma Railroad", sub: "Short line", fact: "", color: "#2b63c6" },
+  FSR: { name: "Fort Smith Railroad", sub: "Short line", fact: "", color: "#7a1f3d" },
+  MNA: { name: "Missouri & Northern Arkansas", sub: "Short line", fact: "", color: "#f2b630" },
+  AKMD: { name: "Arkansas Midland", sub: "Short line", fact: "", color: "#2c9a52" },
+  LRWN: { name: "Little Rock & Western", sub: "Short line", fact: "", color: "#c8102e" },
+  LNW: { name: "Louisiana & North West", sub: "Short line", fact: "", color: "#2b63c6" },
+  FP: { name: "Fordyce & Princeton", sub: "Short line", fact: "", color: "#1e1b17" },
+  NLA: { name: "North Louisiana & Arkansas", sub: "Short line", fact: "", color: "#f26a21" },
+  WSR: { name: "Warren & Saline River", sub: "Short line", fact: "", color: "#7a1f3d" },
+  OUCH: { name: "Ouachita Railroad", sub: "Short line", fact: "", color: "#2c9a52" },
+  EDW: { name: "El Dorado & Wesson", sub: "Short line", fact: "", color: "#1e1b17" },
+  DR: { name: "Dardanelle & Russellville", sub: "Short line", fact: "", color: "#2b63c6" },
+  PNW: { name: "Prescott & Northwestern", sub: "Short line", fact: "", color: "#f2b630" },
+  ALM: { name: "Arkansas, Louisiana & Mississippi", sub: "Short line", fact: "", color: "#c8102e" },
   AM: { name: "Arkansas & Missouri", sub: "Short line", fact: "Home base: Springdale, Arkansas", color: "#2c9a52" },
   DSNG: { name: "Durango & Silverton", sub: "Narrow-gauge steam", fact: "Steam trains up the Animas River canyon", color: "#1e1b17" },
   CATX: { name: "Cumbres & Toltec Scenic", sub: "Narrow-gauge steam", fact: "Crosses the Colorado–New Mexico line again and again", color: "#1e1b17" },
@@ -1355,7 +1402,7 @@ function reveal() {
   const title = G.rail ? RAILROADS[c.town.key].name : fullLabel(c.town);
   $("rvLabel").textContent = G.rail ? "You were on the" : "You were in";
   $("rvTown").style.setProperty("--fz", title.length > 24 ? "1.15em" : title.length > 15 ? "1.4em" : "1.75em");
-  $("rvMeta").textContent = G.rail ? `${fullLabel(c.town)} · ${RAILROADS[c.town.key].fact}` : "";
+  $("rvMeta").textContent = G.rail ? [fullLabel(c.town), RAILROADS[c.town.key].fact].filter(Boolean).join(" · ") : "";
   $("rvStripe").hidden = !G.rail;
   if (G.rail) $("rvStripe").style.background = RAILROADS[c.town.key].color;
   $("rvAddr").textContent = c.pano.address.join(", ");
