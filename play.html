@@ -3,119 +3,147 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A free two-player couch game: Google Street View drops you somewhere real and you guess the town, or whose railroad tracks you're looking at.">
+<meta name="description" content="A free two-player couch game show: Google Street View drops you somewhere real and you guess the town, or whose railroad tracks you're looking at.">
 <title>Town Hunt</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='6' fill='%23f1e6cf' stroke='%231e1b17' stroke-width='6'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia' font-weight='900' font-size='30' fill='%23d93a2b'%3ETH%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='12' fill='%23ff6b1a' stroke='%23160f0b' stroke-width='5'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Impact,Arial Black' font-size='28' fill='%23fff4dc'%3ETH%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&family=Overpass+Mono:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap">
 <style>
-/* Look: a printed road-atlas game sheet (cream paper, black ink, hard shadows) with a train-station flip board for
-   scores and reveals. Built for a TV across the room first: everything scales with the screen, the answers match the
-   remote's red/green/yellow/blue buttons, and arrow keys move to the nearest button on screen. */
+/* Look: a Saturday-night TV game show. Dark stage with sunburst rays, a marquee sign with bulbs, buzzer buttons in the
+   remote's red/green/yellow/blue, a letter board for reveals, and Big Earl, the host, who has opinions about your guesses.
+   Built for a TV across the room first: everything scales with the screen and arrow keys move to the nearest button. */
 :root {
-  --paper: #f1e6cf;
-  --paper-2: #e7d8b8;
-  --paper-3: #d6c296;
-  --ink: #1e1b17;
-  --ink-2: #2d2924;
-  --ink-3: #46403728;
-  --faded: #6d6152;
-  --board: #141311;
-  --tile: #2a2622;
-  --tile-text: #f7f0e1;
-  --red: #d93a2b;
-  --green: #2c9a52;
-  --yellow: #f2b630;
-  --blue: #2b63c6;
-  --p1: #ea5a2c;
-  --p2: #3b82d6;
-  --team: #2f9e5b;
-  --good: #3fbf6c;
-  --bad: #e5483a;
-  --slab: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif;
-  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  --mono: "Overpass Mono", ui-monospace, Consolas, monospace;
+  --stage: #160f0b;
+  --stage-2: #22170f;
+  --stage-3: #33241a;
+  --line: #4d3727;
+  --cream: #fff4dc;
+  --muted: #cdb898;
+  --dim: #8f7a62;
+  --bulb: #ffd25e;
+  --orange: #ff6b1a;
+  --pink: #ff3f80;
+  --teal: #13a897;
+  --red: #e5352b;
+  --green: #1f9e4d;
+  --yellow: #ffc51c;
+  --blue: #2c6ae0;
+  --p1: #ff7a2e;
+  --p2: #48a2ff;
+  --team: #2fd17c;
+  --good: #38d873;
+  --bad: #ff4d3d;
+  --disp: "Bungee", Impact, "Arial Black", sans-serif;
+  --body: "Rubik", "Segoe UI", system-ui, sans-serif;
   /* One size drives everything: tied to whichever of width/height is tighter, so a 720p or 1080p TV fits one screen. */
-  --s: clamp(14px, min(1.22vw, 2.2vh) + 3px, 46px);
+  --s: clamp(14px, min(1.2vw, 2.15vh) + 3px, 46px);
   --safe-x: max(16px, 3.5vw);                       /* TV overscan margins */
-  --safe-y: max(12px, 3.5vh);
+  --safe-y: max(12px, 3.2vh);
   --hudw: clamp(360px, 23vw, 540px);                /* also covers Google's address card */
-  --shadow: 0.22em 0.22em 0 var(--ink);
-  color-scheme: light;
+  --lift: 0 0.28em 0 #000a;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--ink); color: var(--ink); font: 400 var(--s)/1.35 var(--body); overflow: hidden; }
+body { background: var(--stage); color: var(--cream); font: 500 var(--s)/1.35 var(--body); overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
-/* TV focus: thick, yellow and impossible to miss from the couch */
+/* TV focus: a thick bulb-yellow ring you can see from the couch */
 :focus { outline: none; }
-:focus-visible { outline: 0.24em solid var(--yellow); outline-offset: 0.14em; }
-.paper { background-color: var(--paper);
-  background-image: radial-gradient(rgba(30, 27, 23, 0.075) 0.09em, transparent 0.11em); background-size: 0.42em 0.42em; }
-kbd { font: 700 0.82em var(--mono); padding: 0.02em 0.32em; border-radius: 0.2em; border: 0.08em solid currentColor; }
+:focus-visible { outline: 0.24em solid var(--bulb); outline-offset: 0.14em; }
+.stage { background-color: var(--stage);
+  background-image: radial-gradient(ellipse 70% 55% at 50% -5%, #5a2f12 0, transparent 70%),
+    repeating-conic-gradient(from -90deg at 50% -25%, #20160e 0 4deg, #160f0b 4deg 8deg); }
+kbd { font: 800 0.8em var(--body); padding: 0.02em 0.32em; border-radius: 0.25em; border: 0.1em solid currentColor; }
+
+/* marquee bulbs: a dotted ring that glows and twinkles */
+.bulbs { position: relative; }
+.bulbs::before { content: ""; position: absolute; inset: 0.3em; border: 0.42em dotted var(--bulb); border-radius: 0.55em; pointer-events: none;
+  filter: drop-shadow(0 0 0.25em #ffb300); animation: twinkle 0.9s ease-in-out infinite alternate; }
+@keyframes twinkle { to { opacity: 0.5; } }
+
+/* Big Earl */
+.earl { flex: none; width: 5em; height: 5em; }
+.earl svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.earl .mouth { transform-box: fill-box; transform-origin: center; }
+.earl .brow { transform-box: fill-box; transform-origin: center; }
+.earl.talking .mouth { animation: yap 0.16s ease-in-out infinite alternate; }
+.earl.talking .brow { animation: brow 0.5s ease-in-out infinite alternate; }
+.earl.talking svg { animation: bob 0.32s ease-in-out infinite alternate; }
+@keyframes yap { to { transform: scaleY(2.8) scaleX(0.85); } }
+@keyframes brow { to { transform: translateY(-1.5px); } }
+@keyframes bob { to { transform: rotate(-3deg) translateY(-1px); } }
+.bubble { position: relative; margin: 0; background: var(--cream); color: var(--stage); font: 700 1em/1.3 var(--body); padding: 0.6em 0.9em;
+  border-radius: 0.9em; box-shadow: var(--lift); text-wrap: pretty; }
+.bubble::before { content: ""; position: absolute; left: -0.6em; bottom: 0.9em; border: 0.45em solid transparent; border-right: 0.65em solid var(--cream); border-left: 0; }
 
 /* ---------------------------------------------------------------- setup */
 #setup { height: 100%; overflow-y: auto; padding: var(--safe-y) var(--safe-x); }
-.sheet { max-width: 112em; margin: 0 auto; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 0.95em; }
-.masthead { display: flex; align-items: flex-end; gap: 0.6em 1.6em; flex-wrap: wrap; border-bottom: 0.18em solid var(--ink); padding-bottom: 0.7em; }
-h1 { font: 400 clamp(2.4em, 4.2em, 9vh)/0.86 var(--slab); margin: 0; letter-spacing: -0.01em; color: var(--ink); }
-h1 .amp { color: var(--red); }
-.stamp { display: inline-block; font: 400 0.8em/1 var(--slab); color: var(--red); border: 0.14em solid var(--red); padding: 0.28em 0.5em 0.22em; transform: rotate(-4deg); border-radius: 0.2em; margin-left: 0.3em; vertical-align: 0.6em; }
-.tag { margin: 0 0 0.2em; max-width: 40ch; font-size: 1.05em; color: var(--ink-2); }
+.sheet { max-width: 112em; margin: 0 auto; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 0.75em; }
+.masthead { display: flex; align-items: center; gap: 0.8em 2.2em; flex-wrap: wrap; }
+.marquee { flex: none; background: linear-gradient(180deg, #ff8a2a, #e4470f); padding: 0.95em 1.6em 0.85em; border-radius: 0.8em; transform: rotate(-1.5deg);
+  box-shadow: 0 0 0 0.2em #2a1406, 0 0.4em 0 0.2em #000b, 0 0 3em #ff6b1a55; text-align: center; }
+h1 { font: 400 clamp(2em, 3.3em, 8vh)/0.9 var(--disp); margin: 0; color: var(--cream); letter-spacing: 0.01em;
+  text-shadow: 0.05em 0.05em 0 #8a2a07, 0.1em 0.1em 0 #2a1406; }
+.marquee .tag { margin: 0.25em 0 0; font: 800 0.72em/1 var(--body); text-transform: uppercase; letter-spacing: 0.24em; color: #2a1406; }
+.earl-box { display: flex; align-items: center; gap: 0.9em; flex: 1; min-width: 18em; max-width: 46em; }
+.earl-box .earl { width: 5.6em; height: 5.6em; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1em 2.4em; align-content: start; }
 @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
-.col { display: grid; gap: 1.1em; align-content: start; }
-.step h2 { font: 400 1.15em/1.1 var(--slab); margin: 0 0 0.5em; display: flex; align-items: center; gap: 0.45em; }
-.step h2 .n { flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 0.75em; }
+@media (max-height: 760px) { .sheet { gap: 0.5em; } .marquee { padding: 0.8em 1.4em 0.7em; } }
+.col { display: grid; gap: 1.05em; align-content: start; }
+.step h2 { font: 400 1em/1.1 var(--disp); margin: 0 0 0.55em; display: flex; align-items: center; gap: 0.55em; color: var(--bulb); letter-spacing: 0.02em; }
+.step h2 .n { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--bulb); color: var(--stage); display: grid; place-items: center; font-size: 0.78em; box-shadow: 0 0 0.9em #ffb300aa; }
 .hunts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
-.hunt { text-align: left; border: 0.14em solid var(--ink); background: var(--paper); border-radius: 0.35em; padding: 0.7em 0.8em; display: grid; grid-template-columns: auto 1fr; gap: 0.1em 0.7em; align-items: center; box-shadow: var(--shadow); transition: transform 0.1s; }
+.hunt { text-align: left; border: 0; background: var(--stage-3); color: var(--cream); border-radius: 0.7em; padding: 0.7em 0.85em; display: grid; grid-template-columns: auto 1fr;
+  gap: 0.1em 0.75em; align-items: center; box-shadow: inset 0 0 0 0.14em var(--line), var(--lift); transition: transform 0.1s; }
 .hunt svg { grid-row: span 2; width: 2.6em; height: 2.6em; }
-.hunt b { font: 400 1.25em/1 var(--slab); }
-.hunt span { font-size: 0.8em; color: var(--faded); line-height: 1.2; }
-.hunt[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: 0.22em 0.22em 0 var(--red); }
-.hunt[aria-pressed="true"] span { color: var(--paper-3); }
+.hunt b { font: 400 1.15em/1 var(--disp); }
+.hunt span { font-size: 0.8em; color: var(--muted); line-height: 1.2; }
+.hunt[aria-pressed="true"] { background: var(--teal); color: #fff; box-shadow: inset 0 0 0 0.14em #ffffff40, 0 0.28em 0 #075248, 0 0 1.5em #13a89755; }
+.hunt[aria-pressed="true"] span { color: #e6fffb; }
 .players { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
 .player-field { display: grid; gap: 0.25em; }
-.player-field label { font-weight: 700; font-size: 0.85em; display: flex; align-items: center; gap: 0.4em; }
-.player-field label::before { content: ""; width: 0.75em; height: 0.75em; border-radius: 50%; background: currentColor; }
+.player-field label { font-weight: 800; font-size: 0.85em; display: flex; align-items: center; gap: 0.4em; }
+.player-field label::before { content: ""; width: 0.75em; height: 0.75em; border-radius: 50%; background: currentColor; box-shadow: 0 0 0.5em currentColor; }
 .player-field.p1 label { color: var(--p1); } .player-field.p2 label { color: var(--p2); }
-.player-field input { font: 700 1.2em/1 var(--body); padding: 0.45em 0.6em; border-radius: 0.25em; border: 0.14em solid var(--ink); background: #fbf6ea; color: var(--ink); min-width: 0; width: 100%; }
-.player-field input:focus-visible, .player-field input:focus { outline: 0.2em solid var(--yellow); outline-offset: 0.1em; }
-.player-field input:disabled { opacity: 0.35; }
-.rivalry { margin: 0.6em 0 0; font-weight: 700; }
+.player-field input { font: 700 1.2em/1 var(--body); padding: 0.45em 0.65em; border-radius: 0.5em; border: 0.14em solid var(--line); background: #0d0806; color: var(--cream); min-width: 0; width: 100%; }
+.player-field.p1 input { border-color: var(--p1); } .player-field.p2 input { border-color: var(--p2); }
+.player-field input:focus-visible, .player-field input:focus { outline: 0.2em solid var(--bulb); outline-offset: 0.1em; }
+.player-field input:disabled { opacity: 0.3; }
+.rivalry { margin: 0.6em 0 0; font-weight: 800; color: var(--bulb); }
 .packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75em; }
-/* ticket stub */
-.pack { position: relative; text-align: left; padding: 0.6em 0.9em 0.6em 1.3em; border: 0.14em solid var(--ink); border-radius: 0.3em; background: #fbf6ea; display: grid; gap: 0.12em; box-shadow: var(--shadow); }
-.pack::before { content: ""; position: absolute; left: 0.45em; top: 0.35em; bottom: 0.35em; border-left: 0.12em dashed var(--ink); opacity: 0.45; }
-.pack strong { font: 400 1.08em/1.1 var(--slab); }
-.pack span { color: var(--faded); font-size: 0.8em; line-height: 1.25; }
-.pack .count { font-weight: 700; color: var(--ink-2); }
-.pack[aria-pressed="true"] { background: var(--yellow); }
-.pack[aria-pressed="true"] span { color: var(--ink-2); }
-.pack.flash { background: var(--red); color: var(--paper); }
-.pack.flash span { color: var(--paper); }
-.rules { display: grid; grid-template-columns: auto auto auto auto; gap: 0.55em 0.8em; align-items: center; justify-content: start; }
+.pack { text-align: left; padding: 0.6em 0.85em; border: 0; border-radius: 0.7em; background: var(--stage-3); color: var(--cream); display: grid; gap: 0.12em;
+  box-shadow: inset 0 0 0 0.14em var(--line), var(--lift); }
+.pack strong { font: 400 0.98em/1.12 var(--disp); }
+.pack span { color: var(--muted); font-size: 0.8em; line-height: 1.25; }
+.pack .count { font-weight: 800; color: var(--bulb); }
+.pack[aria-pressed="true"] { background: var(--yellow); color: var(--stage); box-shadow: 0 0.28em 0 #a67a00, 0 0 1.6em #ffc51c55; }
+.pack[aria-pressed="true"] span { color: #4a3305; } .pack[aria-pressed="true"] .count { color: #8a2a07; }
+.pack.flash { background: var(--pink); color: #fff; } .pack.flash span { color: #fff; }
+.rules { display: grid; grid-template-columns: auto auto auto auto; gap: 0.5em 0.7em; align-items: center; justify-content: start; }
 @media (max-width: 700px) { .rules { grid-template-columns: auto 1fr; } }
-.rules > span { font-weight: 700; }
+.rules > span { font-weight: 800; color: var(--muted); white-space: nowrap; }
 .seg { display: inline-flex; flex-wrap: nowrap; gap: 0.35em; }
-.seg button { white-space: nowrap; border: 0.13em solid var(--ink); background: #fbf6ea; padding: 0.32em 0.75em; font-weight: 700; border-radius: 0.25em; }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button { white-space: nowrap; border: 0; background: var(--stage-3); color: var(--cream); padding: 0.32em 0.66em; font-weight: 800; border-radius: 0.5em; box-shadow: inset 0 0 0 0.12em var(--line); }
+.seg button[aria-pressed="true"] { background: var(--pink); color: #fff; box-shadow: 0 0.2em 0 #9e1747; }
 .seg button:disabled { opacity: 0.3; cursor: default; }
-.mode-note { font-size: 0.82em; margin: 0.6em 0 0; max-width: 62ch; color: var(--ink-2); }
-.go { display: flex; align-items: center; gap: 0.8em 1.2em; flex-wrap: wrap; border-top: 0.18em solid var(--ink); padding-top: 0.8em; }
-.start { flex: none; font: 400 1.45em/1 var(--slab); padding: 0.55em 1.2em 0.5em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: var(--red); color: var(--paper); box-shadow: var(--shadow); }
-.start:active { transform: translate(0.1em, 0.1em); box-shadow: 0.12em 0.12em 0 var(--ink); }
-.ghost { flex: none; font: 700 1.05em/1 var(--body); padding: 0.75em 1em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: #fbf6ea; display: inline-flex; gap: 0.45em; align-items: center; box-shadow: var(--shadow); }
+.mode-note { font-size: 0.82em; margin: 0.6em 0 0; max-width: 62ch; color: var(--muted); }
+.go { display: flex; align-items: center; gap: 0.8em 1.2em; flex-wrap: wrap; border-top: 0.14em dashed var(--line); padding-top: 0.85em; }
+.start { flex: none; font: 400 1.4em/1 var(--disp); padding: 0.6em 1.25em 0.55em; border-radius: 0.7em; border: 0; background: var(--red); color: #fff;
+  box-shadow: 0 0.3em 0 #8a1a12, 0 0 1.8em #e5352b66; letter-spacing: 0.02em; }
+.start:active { transform: translateY(0.15em); box-shadow: 0 0.15em 0 #8a1a12; }
+.ghost { flex: none; font: 800 1em/1 var(--body); padding: 0.75em 1em; border-radius: 0.7em; border: 0; background: var(--stage-3); color: var(--cream);
+  display: inline-flex; gap: 0.45em; align-items: center; box-shadow: inset 0 0 0 0.14em var(--line), var(--lift); }
 .ghost svg { width: 1.25em; height: 1.25em; }
-.surprise-note { margin: 0; font: 400 1.05em/1.2 var(--slab); color: var(--red); }
-.how { margin: 0 0 0 auto; font-size: 0.78em; color: var(--ink-2); max-width: 46ch; }
-.credits { font-size: 0.68em; color: var(--faded); margin: 0.5em 0 0; }
+.surprise-note { margin: 0; font: 400 1em/1.2 var(--disp); color: var(--pink); }
+.how { margin: 0 0 0 auto; font-size: 0.78em; color: var(--muted); max-width: 46ch; }
+.credits { font-size: 0.68em; color: var(--dim); margin: 0.5em 0 0; }
 .credits a { color: inherit; }
 
 /* ---------------------------------------------------------------- game */
-#game { height: 100%; display: grid; grid-template-rows: 1fr auto; background: var(--ink); }
+#game { height: 100%; display: grid; grid-template-rows: 1fr auto; background: var(--stage); }
 .view { position: relative; min-height: 0; background: #000; overflow: hidden; }
 #sv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transition: filter 0.6s; }
 #sv.twist-fog { animation: fog 20s linear forwards; }
@@ -125,194 +153,220 @@ h1 .amp { color: var(--red); }
 #sv.twist-mirror { transform: scaleX(-1); }
 #sv.twist-gray { filter: grayscale(1) sepia(0.4) contrast(1.05); }
 #sv.twist-tunnel { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); }
+#sv.twist-wobble { animation: wobble 2.4s ease-in-out infinite alternate; }
+@keyframes wobble { from { transform: scale(1.14) translateX(-3%) rotate(-1.5deg); } to { transform: scale(1.14) translateX(3%) rotate(1.5deg); } }
 
-/* Flip-board scoreboard: sits exactly over Street View's address card so the answer never shows. */
-.hud { position: absolute; left: 0; top: 0; width: var(--hudw); min-height: 110px; padding: 0.6em 0.8em 0.7em; z-index: 3; color: var(--tile-text);
-  background: var(--board); border-bottom-right-radius: 0.4em; border: solid var(--ink); border-width: 0 0.12em 0.12em 0; display: grid; gap: 0.4em; align-content: start; }
-.cover { position: absolute; width: var(--hudw); min-height: 110px; z-index: 3; background: var(--board); display: grid; place-items: center;
-  font: 400 0.9em/1 var(--slab); color: var(--paper-3); }
-.cover.br { right: 0; bottom: 0; border-top-left-radius: 0.4em; }
-.cover.tr { right: 0; top: 0; border-bottom-left-radius: 0.4em; }
+/* Scoreboard: sits exactly over Street View's address card so the answer never shows. */
+.hud { position: absolute; left: 0; top: 0; width: var(--hudw); min-height: 110px; padding: 0.6em 0.85em 0.7em; z-index: 3; color: var(--cream);
+  background: #0d0806; border-bottom-right-radius: 0.8em; box-shadow: 0.16em 0.16em 0 var(--orange), 0 0 2em #000a; display: grid; gap: 0.4em; align-content: start; }
+.cover { position: absolute; width: var(--hudw); min-height: 110px; z-index: 3; background: #0d0806; display: grid; place-items: center; font: 400 0.9em/1 var(--disp); color: var(--bulb); }
+.cover.br { right: 0; bottom: 0; border-top-left-radius: 0.8em; }
+.cover.tr { right: 0; top: 0; border-bottom-left-radius: 0.8em; }
 .hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8em; }
-.round-label { font: 400 0.95em/1 var(--slab); white-space: nowrap; }
-.pack-label { color: #a89c88; font-size: 0.7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5em; font-weight: 700; }
+.round-label { font: 400 0.88em/1 var(--disp); color: var(--bulb); white-space: nowrap; }
+.pack-label { color: var(--dim); font-size: 0.7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5em; font-weight: 800; }
 .score .who { display: flex; align-items: center; gap: 0.4em; min-width: 0; }
 .score .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.score.p1 .who { color: var(--p1); } .score.p2 .who { color: #69a7f0; } .score.team .who { color: #8fe0ad; }
-.dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; flex: none; }
-.chip-s { flex: none; font: 700 0.58em/1 var(--body); padding: 0.3em 0.45em; border-radius: 0.2em; background: var(--tile-text); color: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
-.chip-s.hot { background: var(--red); color: #fff; animation: glow 1s ease-in-out infinite alternate; }
+.score.p1 .who { color: var(--p1); } .score.p2 .who { color: var(--p2); } .score.team .who { color: var(--team); }
+.dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; flex: none; box-shadow: 0 0 0.5em currentColor; }
+.chip-s { flex: none; font: 800 0.58em/1 var(--body); padding: 0.32em 0.5em; border-radius: 1em; background: var(--cream); color: var(--stage); text-transform: uppercase; letter-spacing: 0.04em; }
+.chip-s.hot { background: var(--red); color: #fff; animation: glow 0.8s ease-in-out infinite alternate; }
 @keyframes glow { to { background: #ff9a3d; } }
-/* split-flap tiles */
+/* letter board tiles (reveal) and lit-up digits (scores) */
 .flaps { display: inline-flex; gap: 0.08em; }
-.fl { display: inline-grid; place-items: center; min-width: 0.78em; height: 1.22em; padding: 0 0.06em; border-radius: 0.12em; font: 700 1em/1 var(--mono); color: var(--tile-text);
-  background: linear-gradient(180deg, #34302b 0 49%, #0d0c0b 49% 51%, #2a2622 51% 100%); box-shadow: inset 0 -0.06em 0 #0008; }
+.fl { display: inline-grid; place-items: center; min-width: 0.85em; height: 1.22em; padding: 0 0.06em; border-radius: 0.14em; font: 400 1em/1 var(--disp); color: var(--stage);
+  background: linear-gradient(180deg, #fffaf0, #f1dcb0); box-shadow: inset 0 -0.08em 0 #c9a25c, 0 0 0.6em #ffe9b044; }
 .fl.sp { background: transparent; box-shadow: none; min-width: 0.4em; }
-.score .flaps { font-size: 1.15em; }
+.hud .fl, .final .fl { background: none; box-shadow: none; min-width: 0.66em; color: var(--bulb); text-shadow: 0 0 0.4em #ffb300aa; }
+.score .flaps { font-size: 1.2em; }
 .tires { display: inline-flex; gap: 0.25em; }
-.tire { width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.24em solid var(--tile-text); background: #444; }
+.tire { width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.24em solid var(--cream); background: #444; }
 .tire.flat { opacity: 0.2; transform: scaleY(0.55); }
 
 .loading { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.1em; text-align: center; padding: 0 var(--safe-x); }
-.loading p { margin: 0; font: 400 1.5em/1.2 var(--slab); }
-.loading small { max-width: 42ch; color: var(--ink-2); }
-.road { width: min(60vw, 14em); height: 0.45em; background: repeating-linear-gradient(90deg, var(--ink) 0 1.6em, transparent 1.6em 3em); background-size: 3em 100%; animation: drive 0.55s linear infinite; }
+.loading p { margin: 0; font: 400 1.45em/1.2 var(--disp); color: var(--bulb); max-width: 24em; text-wrap: balance; text-shadow: 0 0 0.5em #ffb30066; }
+.loading small { max-width: 42ch; color: var(--muted); }
+.road { width: min(60vw, 14em); height: 0.45em; background: repeating-linear-gradient(90deg, var(--bulb) 0 1.6em, transparent 1.6em 3em); background-size: 3em 100%; animation: drive 0.55s linear infinite; }
 @keyframes drive { to { background-position: -3em 0; } }
 /* railroad crossing signal for railroad rounds */
 .xing { display: none; position: relative; width: 6em; height: 4.6em; }
 .loading.rail .xing { display: block; } .loading.rail .road { display: none; }
-.xing::before { content: ""; position: absolute; left: 50%; top: 0; width: 4.6em; height: 0.7em; background: #fbf6ea; border: 0.12em solid var(--ink); transform: translateX(-50%) rotate(30deg); }
-.xing::after { content: ""; position: absolute; left: 50%; top: 0; width: 4.6em; height: 0.7em; background: #fbf6ea; border: 0.12em solid var(--ink); transform: translateX(-50%) rotate(-30deg); }
-.xing i { position: absolute; bottom: 0; width: 1.8em; height: 1.8em; border-radius: 50%; border: 0.2em solid var(--ink); background: #4a1a14; }
+.xing::before, .xing::after { content: ""; position: absolute; left: 50%; top: 0; width: 4.6em; height: 0.7em; background: #fff; border: 0.12em solid #000; transform: translateX(-50%) rotate(30deg); }
+.xing::after { transform: translateX(-50%) rotate(-30deg); }
+.xing i { position: absolute; bottom: 0; width: 1.8em; height: 1.8em; border-radius: 50%; border: 0.2em solid #000; background: #4a1a14; }
 .xing i:first-child { left: 0.3em; animation: blinkA 0.9s steps(1) infinite; } .xing i:last-child { right: 0.3em; animation: blinkB 0.9s steps(1) infinite; }
 @keyframes blinkA { 0% { background: #ff3b24; box-shadow: 0 0 1em #ff3b24; } 50% { background: #4a1a14; box-shadow: none; } }
 @keyframes blinkB { 0% { background: #4a1a14; box-shadow: none; } 50% { background: #ff3b24; box-shadow: 0 0 1em #ff3b24; } }
 
 .banner-wrap { position: absolute; z-index: 4; top: 0.8em; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); display: flex; justify-content: center; pointer-events: none; }
 .view.mirror .banner-wrap { right: calc(var(--hudw) + 1em); }
-.banner { background: var(--yellow); color: var(--ink); font: 400 1.05em/1.15 var(--slab); padding: 0.5em 1em; border: 0.13em solid var(--ink); border-radius: 0.3em;
-  box-shadow: var(--shadow); text-align: center; animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); max-width: 100%; }
-.banner small { display: block; font: 700 0.7em/1.25 var(--body); }
-.banner.final { background: var(--red); color: var(--paper); }
-.banner.gas { background: var(--green); color: #fff; }
+.banner { background: var(--pink); color: #fff; font: 400 1.05em/1.15 var(--disp); padding: 0.55em 1.1em; border-radius: 0.7em; text-align: center; max-width: 100%;
+  box-shadow: 0 0.3em 0 #9e1747, 0 0 2em #ff3f8066; animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.banner small { display: block; font: 700 0.72em/1.25 var(--body); }
+.banner.final { background: var(--red); box-shadow: 0 0.3em 0 #8a1a12, 0 0 2em #e5352b66; }
+.banner.gas { background: var(--green); box-shadow: 0 0.3em 0 #0f5c2b; }
+.banner.heist { background: #111; color: var(--bulb); box-shadow: 0 0 0 0.16em var(--bulb), 0 0.3em 0 0.16em #000, 0 0 2em #ffd25e55; }
 @keyframes pop { from { transform: scale(0.5) rotate(-3deg); opacity: 0; } }
 
-/* the dashboard under the picture */
-.strip { background: var(--ink); color: var(--paper); border-top: 0.3em solid var(--p1); padding: 0.6em var(--safe-x) max(0.7em, 2.4vh); display: grid; gap: 0.55em; transition: border-color 0.2s; }
-.strip.turn-2 { border-top-color: var(--p2); }
-.strip.team { border-top-color: var(--team); }
+/* Big Earl pops up from the bottom corner during play */
+.host { position: absolute; z-index: 7; left: 0.8em; bottom: 0.6em; display: flex; align-items: flex-end; gap: 0.5em; max-width: min(34em, calc(100% - 1.6em)); pointer-events: none;
+  animation: rise 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.host .earl { width: 5.2em; height: 5.2em; filter: drop-shadow(0 0.2em 0.35em #000c); }
+.host .bubble { margin-bottom: 1.5em; }
+@keyframes rise { from { transform: translateY(130%); } }
+
+/* the stage floor under the picture */
+.strip { background: linear-gradient(180deg, #24180f, var(--stage)); color: var(--cream); border-top: 0.3em solid var(--p1); padding: 0.6em var(--safe-x) max(0.7em, 2.4vh);
+  display: grid; gap: 0.6em; transition: border-color 0.2s; box-shadow: 0 -0.3em 1.2em #ff7a2e33; }
+.strip.turn-2 { border-top-color: var(--p2); box-shadow: 0 -0.3em 1.2em #48a2ff33; }
+.strip.team { border-top-color: var(--team); box-shadow: 0 -0.3em 1.2em #2fd17c33; }
 .prompt { display: flex; justify-content: space-between; align-items: center; gap: 0.5em 1em; flex-wrap: wrap; }
 .prompt-left { display: flex; align-items: center; gap: 0.5em 1em; flex-wrap: wrap; min-width: 0; }
-.prompt h2 { margin: 0; font: 400 1.4em/1.1 var(--slab); }
+.prompt h2 { margin: 0; font: 400 1.22em/1.1 var(--disp); }
 .prompt h2 .name { color: var(--p1); }
-.strip.turn-2 .prompt h2 .name { color: #69a7f0; }
-.strip.team .prompt h2 .name { color: #8fe0ad; }
+.strip.turn-2 .prompt h2 .name { color: var(--p2); }
+.strip.team .prompt h2 .name { color: var(--team); }
 .clock, .quick { display: flex; align-items: center; gap: 0.45em; }
-.clock-num { font: 700 1.25em/1 var(--mono); min-width: 1.5em; text-align: right; }
-.track { width: 7em; height: 0.45em; background: var(--ink-2); border-radius: 0.2em; overflow: hidden; }
-.track i { display: block; height: 100%; background: var(--yellow); transform-origin: left; transition: transform 1s linear; }
+.clock-num { font: 400 1.2em/1 var(--disp); min-width: 1.5em; text-align: right; color: var(--bulb); }
+.track { width: 7em; height: 0.5em; background: var(--stage-3); border-radius: 1em; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--bulb); transform-origin: left; transition: transform 1s linear; }
 .clock.low .clock-num { color: var(--bad); } .clock.low .track i { background: var(--bad); }
-.quick { font-weight: 700; color: var(--yellow); font-size: 0.85em; }
+.quick { font-weight: 800; color: var(--bulb); font-size: 0.85em; }
 .quick .track { width: 5em; }
 .quick .track i { transition: transform 10s linear; }
 .tools { display: flex; gap: 0.45em; flex-wrap: wrap; }
-.tool { border: 0.1em solid #5b544a; background: var(--ink-2); color: var(--paper); padding: 0.4em 0.7em; border-radius: 0.3em; font-weight: 700; font-size: 0.82em; display: inline-flex; gap: 0.4em; align-items: center; }
-.tool.icon { padding: 0.4em 0.5em; }
+.tool { border: 0; background: var(--stage-3); color: var(--cream); padding: 0.42em 0.75em; border-radius: 0.5em; font-weight: 800; font-size: 0.82em; display: inline-flex; gap: 0.4em; align-items: center;
+  box-shadow: inset 0 0 0 0.1em var(--line); }
+.tool.icon { padding: 0.42em 0.5em; }
 .tool:disabled { opacity: 0.35; cursor: default; }
 .tool svg { width: 1.15em; height: 1.15em; }
-.tool.life { border-color: var(--p2); }
-.tool.dd { border-color: var(--yellow); color: var(--yellow); }
-.tool.dd.on { background: var(--yellow); color: var(--ink); }
-.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(5.5em, 0.5fr); gap: 0.75em; }
+.tool.life { box-shadow: inset 0 0 0 0.12em var(--p2); }
+.tool.dd { color: var(--bulb); box-shadow: inset 0 0 0 0.12em var(--bulb); }
+.tool.dd.on { background: var(--bulb); color: var(--stage); }
+.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(5.5em, 0.5fr); gap: 0.8em; padding-bottom: 0.3em; }
 @media (max-width: 760px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .autobtn { grid-column: 1 / -1; } }
-/* answer card: luggage tag with the remote button's colour */
-.ans { position: relative; border: 0.14em solid var(--ink); border-radius: 0.35em; background: var(--paper); color: var(--ink); padding: 0.55em 0.7em 0.55em 0.6em; text-align: left;
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1em 0.6em; align-items: center; min-width: 0; box-shadow: 0.2em 0.2em 0 #00000088;
-  transition: transform 0.12s, box-shadow 0.12s; }
-.ans .btn { grid-row: span 2; width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; font: 700 0.95em/1 var(--mono); color: #fff; border: 0.12em solid var(--ink); }
-.ans[data-c="0"] .btn { background: var(--red); } .ans[data-c="1"] .btn { background: var(--green); }
-.ans[data-c="2"] .btn { background: var(--yellow); color: var(--ink); } .ans[data-c="3"] .btn { background: var(--blue); }
-.ans .title { font: 400 1.3em/1.05 var(--slab); overflow-wrap: anywhere; }
-.ans .sub { font-weight: 700; font-size: 0.75em; color: var(--faded); }
+/* buzzer buttons in the remote's colours */
+.ans { --c: var(--red); --cd: #8a1a12; position: relative; border: 0; border-radius: 0.75em; color: #fff; background: var(--c); padding: 0.6em 0.75em 0.65em 0.6em; text-align: left;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1em 0.6em; align-items: center; min-width: 0;
+  box-shadow: 0 0.32em 0 var(--cd), inset 0 0.14em 0 #ffffff45; transition: transform 0.12s, box-shadow 0.12s, filter 0.2s; }
+.ans[data-c="1"] { --c: var(--green); --cd: #0e5a2a; }
+.ans[data-c="2"] { --c: var(--yellow); --cd: #a37600; color: var(--stage); }
+.ans[data-c="3"] { --c: var(--blue); --cd: #163f8f; }
+.ans .btn { grid-row: span 2; width: 1.75em; height: 1.75em; border-radius: 50%; display: grid; place-items: center; font: 400 0.95em/1 var(--disp); background: #fff; color: var(--cd); }
+.ans .title { font: 400 1.06em/1.1 var(--disp); overflow-wrap: anywhere; }
+.ans .sub { font-weight: 800; font-size: 0.75em; opacity: 0.85; }
 .ans .picks { grid-column: 1 / -1; display: flex; gap: 0.3em; flex-wrap: wrap; }
 .ans .picks:empty { display: none; }
-.ans:focus-visible, .ans:hover:not(:disabled) { transform: translateY(-0.18em) scale(1.03); box-shadow: 0.25em 0.35em 0 #000; }
-.ans:focus-visible { outline: 0.26em solid var(--yellow); outline-offset: 0.12em; }
+.ans:focus-visible, .ans:hover:not(:disabled) { transform: translateY(-0.2em) scale(1.03); box-shadow: 0 0.52em 0 var(--cd), 0 0 1.6em var(--c); }
+.ans:focus-visible { outline: 0.24em solid #fff; outline-offset: 0.16em; }
 .ans:disabled { cursor: default; }
-.ans.spin, .ans.spin:disabled { background: var(--yellow); transform: translateY(-0.18em) scale(1.03); transition: none; }
-.ans.right { background: #dff3e3; box-shadow: 0 0 0 0.22em var(--good), 0.2em 0.2em 0 #000; }
-.ans.right::after { content: "✓"; position: absolute; right: 0.3em; bottom: 0.05em; font: 400 1.6em/1 var(--slab); color: var(--green); transform: rotate(8deg); }
-.ans.dim, .ans.gone { background: #8d8473; }
-.ans.dim .title, .ans.dim .sub, .ans.dim .btn, .ans.gone .btn, .ans.gone .sub { opacity: 0.45; }
-.ans.gone .title { opacity: 0.4; text-decoration: line-through; text-decoration-thickness: 0.12em; }
-.autobtn { border: 0.14em solid var(--ink); border-radius: 0.35em; background: var(--ink-2); color: var(--yellow); min-width: 0; outline-color: var(--yellow);
-  display: grid; place-items: center; align-content: center; gap: 0.2em; padding: 0.5em 0.4em; font: 400 0.95em/1.05 var(--slab); text-align: center; border-color: var(--yellow); }
+.ans.spin, .ans.spin:disabled { transform: translateY(-0.2em) scale(1.05); filter: brightness(1.35); box-shadow: 0 0.52em 0 var(--cd), 0 0 2.2em #fff; transition: none; }
+.ans.right { box-shadow: 0 0.32em 0 var(--cd), 0 0 0 0.22em #fff, 0 0 2.4em var(--good); animation: buzz 0.5s ease-out; }
+.ans.right::after { content: "✓"; position: absolute; right: 0.3em; top: -0.45em; font: 400 1.8em/1 var(--disp); color: #fff; text-shadow: 0 0.08em 0 #000a; transform: rotate(10deg); }
+@keyframes buzz { 30% { transform: scale(1.08); } }
+.ans.dim, .ans.gone { filter: grayscale(0.85) brightness(0.5); }
+.ans.gone .title { text-decoration: line-through; text-decoration-thickness: 0.12em; }
+.autobtn { border: 0; border-radius: 0.75em; background: var(--stage-3); color: var(--bulb); min-width: 0; box-shadow: inset 0 0 0 0.14em var(--bulb), var(--lift);
+  display: grid; place-items: center; align-content: center; gap: 0.2em; padding: 0.5em 0.4em; font: 400 0.85em/1.05 var(--disp); text-align: center; }
 .autobtn svg { width: 1.6em; height: 1.6em; }
-.autobtn small { font: 700 0.62em/1 var(--mono); opacity: 0.7; }
+.autobtn small { font: 800 0.66em/1 var(--body); opacity: 0.7; }
 .autobtn:disabled { opacity: 0.3; cursor: default; }
-.chip { font: 700 0.62em/1 var(--body); padding: 0.32em 0.48em; border-radius: 0.2em; color: #fff; text-transform: uppercase; letter-spacing: 0.03em; }
+.chip { font: 800 0.62em/1 var(--body); padding: 0.34em 0.55em; border-radius: 1em; color: #fff; text-transform: uppercase; letter-spacing: 0.03em; box-shadow: 0 0 0 0.12em #fff; }
 .chip.p1 { background: var(--p1); } .chip.p2 { background: var(--p2); } .chip.team { background: var(--team); }
-.hint-line { font-size: 0.78em; margin: 0; min-height: 1.4em; color: #b6aa95; }
-.hint-line.alert { color: var(--yellow); font-weight: 700; }
+.hint-line { font-size: 0.78em; margin: 0; min-height: 1.4em; color: var(--dim); }
+.hint-line.alert { color: var(--bulb); font-weight: 800; }
 
 /* reveal */
-.reveal { position: absolute; z-index: 5; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); top: 0.8em; max-width: 62em; max-height: calc(100% - 1.6em); overflow-y: auto;
-  border: 0.14em solid var(--ink); border-radius: 0.4em; padding: 0.9em; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9em; box-shadow: 0.3em 0.3em 0 #000a;
-  animation: pop 0.35s ease-out; }
+.reveal { position: absolute; z-index: 5; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); top: 0.8em; max-width: 64em; max-height: calc(100% - 1.6em); overflow-y: auto;
+  background: #140d09f4; border-radius: 0.9em; padding: 1em; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 0.9em;
+  box-shadow: 0 0 0 0.18em var(--orange), 0 0.5em 2.5em #000d; animation: pop 0.35s ease-out; }
 .reveal-info { display: grid; gap: 0.6em; align-content: start; min-width: 0; }
 @media (max-width: 1000px) { .reveal { grid-template-columns: minmax(0, 1fr); left: 12px; right: 12px; } .minimap { min-height: 9em; } }
-.board { background: var(--board); color: var(--tile-text); border-radius: 0.3em; padding: 0.55em 0.7em 0.7em; }
-.board small { display: block; font: 700 0.72em/1 var(--body); text-transform: uppercase; letter-spacing: 0.12em; color: var(--yellow); margin-bottom: 0.45em; }
-.board .flapline { display: flex; flex-wrap: wrap; gap: 0.25em 0.45em; font-size: var(--fz, 1.7em); }
-.board .meta { margin-top: 0.5em; font-size: 0.8em; color: #cfc4af; }
-.rr-stripe { height: 0.35em; border-radius: 0.1em; margin-top: 0.55em; }
-.addr { margin: 0; font-size: 0.82em; color: var(--ink-2); }
+.quip { display: flex; align-items: center; gap: 0.6em; }
+.quip .earl { width: 3.8em; height: 3.8em; }
+.quip .bubble { font-size: 0.95em; }
+.board { background: #0b0705; color: var(--cream); border-radius: 0.6em; padding: 0.6em 0.75em 0.75em; box-shadow: inset 0 0 0 0.12em var(--line); }
+.board small { display: block; font: 400 0.68em/1 var(--disp); letter-spacing: 0.08em; color: var(--bulb); margin-bottom: 0.5em; }
+.board .flapline { display: flex; flex-wrap: wrap; gap: 0.25em 0.45em; font-size: var(--fz, 1.6em); }
+.board .meta { margin-top: 0.5em; font-size: 0.8em; color: var(--muted); }
+.rr-stripe { height: 0.35em; border-radius: 1em; margin-top: 0.55em; }
+.addr { margin: 0; font-size: 0.8em; color: var(--dim); }
 .results { display: grid; gap: 0.4em; }
-.result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55em; align-items: center; font-weight: 700; }
-.result .mark { font: 400 1em/1 var(--slab); width: 1.45em; height: 1.45em; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 0.1em solid var(--ink); }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55em; align-items: center; font-weight: 800; }
+.result .mark { font: 400 0.9em/1 var(--disp); width: 1.55em; height: 1.55em; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .result .mark.ok { background: var(--green); } .result .mark.no { background: var(--red); }
-.result .pts { font: 700 1em/1 var(--mono); text-align: right; }
-.result .pts small { display: block; font: 700 0.62em/1.35 var(--body); text-transform: uppercase; color: var(--red); }
-.result .said { color: var(--faded); font-weight: 400; font-size: 0.85em; }
+.result .pts { font: 400 1em/1 var(--disp); text-align: right; color: var(--bulb); }
+.result .pts small { display: block; font: 800 0.62em/1.35 var(--body); text-transform: uppercase; color: var(--pink); }
+.result .said { color: var(--muted); font-weight: 500; font-size: 0.85em; }
 .result.p1 .who { color: var(--p1); } .result.p2 .who { color: var(--p2); } .result.team .who { color: var(--team); }
-.trip-note { margin: 0; font-weight: 700; }
-.trip-note.flat { color: var(--red); } .trip-note.ok { color: var(--green); }
-.minimap { width: 100%; height: 100%; min-height: 11em; border: 0.12em solid var(--ink); border-radius: 0.3em; background: var(--paper-2); }
-.next { font: 400 1.15em/1 var(--slab); padding: 0.55em 1.1em 0.5em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: var(--red); color: var(--paper); justify-self: start; box-shadow: var(--shadow); }
+.trip-note { margin: 0; font-weight: 800; }
+.trip-note.flat { color: var(--bad); } .trip-note.ok { color: var(--good); }
+.minimap { width: 100%; height: 100%; min-height: 11em; border: 0; border-radius: 0.6em; background: var(--stage-3); box-shadow: 0 0 0 0.14em var(--line); }
+.next { font: 400 1.1em/1 var(--disp); padding: 0.6em 1.1em 0.55em; border-radius: 0.7em; border: 0; background: var(--red); color: #fff; justify-self: start; box-shadow: 0 0.3em 0 #8a1a12; }
 
 /* pause (Back / Esc) */
-.pause { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #0009; }
-.pause-card { border: 0.16em solid var(--ink); border-radius: 0.4em; padding: 1.3em 1.6em; display: grid; gap: 0.8em; min-width: 16em; box-shadow: 0.35em 0.35em 0 #000; text-align: center; }
-.pause-card h2 { margin: 0; font: 400 2em/1 var(--slab); }
-.pause-card p { margin: 0; color: var(--ink-2); font-size: 0.85em; }
+.pause { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #000b; }
+.pause-card { border-radius: 0.9em; padding: 1.6em 1.9em; display: grid; gap: 0.8em; min-width: 16em; text-align: center; background: var(--stage-2);
+  box-shadow: 0 0 0 0.18em var(--orange), 0 0.6em 2.5em #000; }
+.pause-card h2 { margin: 0; font: 400 2em/1 var(--disp); color: var(--bulb); }
+.pause-card p { margin: 0; color: var(--muted); font-size: 0.85em; }
 .pause-card .start, .pause-card .ghost { justify-content: center; }
 
 /* ---------------------------------------------------------------- end */
 #end { height: 100%; overflow-y: auto; padding: var(--safe-y) var(--safe-x); }
-.end-inner { max-width: 70em; margin: 0 auto; display: grid; gap: 1.1em; }
-.end-pack { margin: 0; font-weight: 700; color: var(--faded); }
-.winner { font: 400 clamp(2em, 3.4em, 9vh)/0.95 var(--slab); margin: 0; text-wrap: balance; }
+.end-inner { max-width: 72em; margin: 0 auto; display: grid; gap: 1.1em; }
+.end-top { display: flex; align-items: center; gap: 1em 2em; flex-wrap: wrap; }
+.end-sign { background: linear-gradient(180deg, #ff8a2a, #e4470f); border-radius: 0.8em; padding: 1em 1.6em 0.9em; box-shadow: 0 0 0 0.2em #2a1406, 0 0.4em 0 0.2em #000b, 0 0 3em #ff6b1a55; }
+.end-pack { margin: 0 0 0.3em; font: 800 0.75em/1 var(--body); text-transform: uppercase; letter-spacing: 0.18em; color: #2a1406; }
+.winner { font: 400 clamp(1.8em, 2.9em, 8vh)/1 var(--disp); margin: 0; color: var(--cream); text-wrap: balance; text-shadow: 0.05em 0.05em 0 #8a2a07, 0.1em 0.1em 0 #2a1406; }
+.end-top .earl-box { min-width: 16em; }
 .finals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 0.8em; }
-.final { background: var(--board); color: var(--tile-text); border-radius: 0.35em; padding: 0.7em 0.9em; border-top: 0.35em solid var(--team); }
-.final.p1 { border-top-color: var(--p1); } .final.p2 { border-top-color: var(--p2); }
-.final .flaps { font-size: 2.2em; margin: 0.15em 0; }
-.final .said { color: #b6aa95; display: block; font-size: 0.85em; }
-.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); gap: 1em; }
-/* postage-stamp awards */
-.award { background: #fbf6ea; border: 0.14em dashed var(--ink); outline: 0.35em solid #fbf6ea; padding: 0.7em 0.9em; display: grid; gap: 0.2em; transform: rotate(-1.2deg); }
-.award:nth-child(2n) { transform: rotate(1deg); }
-.award strong { font: 400 1.2em/1.1 var(--slab); color: var(--red); }
-.award .who { font-weight: 700; }
-.award .why { font-size: 0.85em; color: var(--ink-2); }
+.final { background: #0b0705; color: var(--cream); border-radius: 0.7em; padding: 0.7em 0.9em; box-shadow: inset 0 0.35em 0 var(--team), inset 0 0 0 0.12em var(--line); font-weight: 800; }
+.final.p1 { box-shadow: inset 0 0.35em 0 var(--p1), inset 0 0 0 0.12em var(--line); } .final.p2 { box-shadow: inset 0 0.35em 0 var(--p2), inset 0 0 0 0.12em var(--line); }
+.final .flaps { font-size: 2.3em; margin: 0.1em 0; }
+.final .said { color: var(--muted); display: block; font-size: 0.85em; font-weight: 500; }
+.final .badge { display: inline-block; margin-top: 0.4em; font: 400 0.72em/1.2 var(--disp); color: var(--pink); }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); gap: 0.9em; }
+.award { background: var(--stage-3); border-radius: 0.7em; padding: 0.7em 0.9em 0.7em 2.6em; display: grid; gap: 0.15em; position: relative; box-shadow: inset 0 0 0 0.12em var(--line), var(--lift); }
+.award::before { content: "★"; position: absolute; left: 0.5em; top: 0.45em; font-size: 1.5em; color: var(--bulb); text-shadow: 0 0 0.4em #ffb300; }
+.award strong { font: 400 1em/1.15 var(--disp); color: var(--bulb); }
+.award .who { font-weight: 800; }
+.award .why { font-size: 0.85em; color: var(--muted); }
 .award .who.p1 { color: var(--p1); } .award .who.p2 { color: var(--p2); }
-.rival-line { margin: 0; font-weight: 700; }
-.record { justify-self: start; font: 400 1.1em/1 var(--slab); color: var(--red); border: 0.14em solid var(--red); padding: 0.3em 0.6em; transform: rotate(-3deg); }
+.rival-line { margin: 0; font-weight: 800; color: var(--bulb); }
+.record { justify-self: start; font: 400 1.05em/1 var(--disp); color: var(--pink); border: 0.14em solid var(--pink); padding: 0.35em 0.65em; border-radius: 0.5em; transform: rotate(-3deg); }
 .log { overflow-x: auto; }
 .log table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
-.log th, .log td { text-align: left; padding: 0.4em 0.55em; border-bottom: 0.08em dashed #1e1b1755; white-space: nowrap; }
-.log th { font-weight: 700; color: var(--faded); }
-.log td.ok { color: var(--green); font-weight: 700; } .log td.no { color: var(--red); }
-.log .tag2 { color: var(--faded); font-size: 0.85em; }
+.log th, .log td { text-align: left; padding: 0.4em 0.55em; border-bottom: 0.08em dashed var(--line); white-space: nowrap; }
+.log th { font-weight: 800; color: var(--dim); }
+.log td.ok { color: var(--good); font-weight: 800; } .log td.no { color: var(--bad); }
+.log .tag2 { color: var(--dim); font-size: 0.85em; }
 .end-actions { display: flex; gap: 1em; flex-wrap: wrap; }
 
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
 @media (prefers-reduced-motion: reduce) {
-  .road, .chip-s.hot, .xing i { animation: none; }
+  .road, .chip-s.hot, .xing i, .bulbs::before, .earl.talking .mouth, .earl.talking .brow, .earl.talking svg { animation: none; }
   .ans, #sv { transition: none; }
-  .banner, .reveal { animation: none; }
+  .banner, .reveal, .host, .ans.right, #sv.twist-wobble { animation: none; }
 }
 </style>
 </head>
 <body>
 
 <!-- ============================================================ SETUP -->
-<section id="setup" class="paper" aria-labelledby="title">
+<section id="setup" class="stage" aria-labelledby="title">
   <div class="sheet">
     <header class="masthead">
-      <h1 id="title">Town Hunt</h1>
-      <p class="tag">Street View drops you somewhere real. Look around, read the signs, and call it before your rival does.</p>
+      <div class="marquee bulbs">
+        <h1 id="title">Town Hunt</h1>
+        <p class="tag">The Street View guessing show</p>
+      </div>
+      <div class="earl-box">
+        <div class="earl" id="setupEarl" aria-hidden="true"></div>
+        <p class="bubble" id="setupQuip"></p>
+      </div>
     </header>
 
     <div class="cols">
@@ -321,17 +375,17 @@ h1 .amp { color: var(--red); }
           <h2><span class="n">1</span>What are we hunting?</h2>
           <div class="hunts" id="hunt" role="group" aria-label="What to guess">
             <button type="button" class="hunt" data-v="towns">
-              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="26" rx="3" fill="currentColor"/><rect x="7" y="9" width="34" height="20" rx="2" fill="none" stroke="var(--yellow)" stroke-width="2"/><path d="M14 19h20M28 14l6 5-6 5" fill="none" stroke="var(--yellow)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 32v12M32 32v12" stroke="currentColor" stroke-width="3"/></svg>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="26" rx="4" fill="#1f9e4d" stroke="#fff" stroke-width="2"/><path d="M14 19h20M28 14l6 5-6 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 32v12M32 32v12" stroke="currentColor" stroke-width="3"/></svg>
               <b>Towns</b><span>Which town is this street in?</span>
             </button>
             <button type="button" class="hunt" data-v="rail">
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h22a8 8 0 0 1 8 8v16H6V12a4 4 0 0 1 4-4Z" fill="currentColor"/><rect x="10" y="12" width="9" height="8" rx="1" fill="var(--yellow)"/><rect x="23" y="12" width="12" height="8" rx="1" fill="var(--yellow)"/><circle cx="14" cy="36" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="36" r="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 43h44" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="26" r="2" fill="var(--red)"/></svg>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10l32 22M40 10 8 32" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M8 10l32 22M40 10 8 32" stroke="#160f0b" stroke-width="2.5" stroke-linecap="round"/><path d="M24 22v24" stroke="currentColor" stroke-width="3"/><circle cx="14" cy="40" r="4" fill="#e5352b"/><circle cx="34" cy="40" r="4" fill="#e5352b"/></svg>
               <b>Railroads</b><span>Whose tracks are these?</span>
             </button>
           </div>
         </div>
         <div class="step">
-          <h2><span class="n">2</span>Who's playing?</h2>
+          <h2><span class="n">2</span>Contestants</h2>
           <div class="players">
             <div class="player-field p1"><label for="name1" id="name1Label">Player 1</label><input id="name1" maxlength="16" placeholder="Player 1" autocomplete="off"></div>
             <div class="player-field p2"><label for="name2" id="name2Label">Player 2</label><input id="name2" maxlength="16" placeholder="Player 2" autocomplete="off"></div>
@@ -342,17 +396,18 @@ h1 .amp { color: var(--red); }
       </div>
       <div class="col">
         <div class="step">
-          <h2><span class="n">3</span>Where to?</h2>
+          <h2><span class="n">3</span>Pick a pack</h2>
           <div class="packs" id="packs" role="group" aria-label="Pack"></div>
         </div>
         <div class="step">
           <h2><span class="n">4</span>House rules</h2>
           <div class="rules">
             <span>Game</span><div class="seg" id="mode" role="group" aria-label="Game mode"><button type="button" data-v="duel">Head to Head</button><button type="button" data-v="trip">Road Trip</button></div>
+            <span>Twists</span><div class="seg" id="twists" role="group" aria-label="Twist rounds"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div>
             <span>Rounds</span><div class="seg" id="rounds" role="group" aria-label="Rounds"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button></div>
             <span>Choices</span><div class="seg" id="difficulty" role="group" aria-label="Difficulty"><button type="button" data-v="easy">Easy</button><button type="button" data-v="hard">Hard</button></div>
             <span>Shot clock</span><div class="seg" id="clockOpt" role="group" aria-label="Shot clock"><button type="button" data-v="0">Off</button><button type="button" data-v="30">30s</button><button type="button" data-v="60">60s</button></div>
-            <span>Twists</span><div class="seg" id="twists" role="group" aria-label="Twist rounds"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div>
+            <span>Big Earl</span><div class="seg" id="voiceOpt" role="group" aria-label="Host voice"><button type="button" data-v="on">Talks</button><button type="button" data-v="off">Hush</button></div>
           </div>
         </div>
       </div>
@@ -360,10 +415,10 @@ h1 .amp { color: var(--red); }
 
     <footer>
       <div class="go">
-        <button type="button" class="start" id="startBtn">Let's go</button>
+        <button type="button" class="start" id="startBtn">Start the show</button>
         <button type="button" class="ghost" id="surpriseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/></svg>Surprise me</button>
         <p class="surprise-note" id="surpriseNote" aria-live="polite"></p>
-        <p class="how">TV remote: arrows and OK to move and pick, the <b style="color:var(--red)">red</b> <b style="color:var(--green)">green</b> <b style="color:#b07e10">yellow</b> <b style="color:var(--blue)">blue</b> buttons answer, Back pauses. Keyboard: <kbd>1</kbd>–<kbd>4</kbd>, <kbd>A</kbd> auto, <kbd>D</kbd> double down, <kbd>H</kbd> hint, <kbd>N</kbd> new spot, <kbd>Esc</kbd> pause.</p>
+        <p class="how">TV remote: arrows and OK to move and pick, the <b style="color:var(--red)">red</b> <b style="color:var(--green)">green</b> <b style="color:var(--yellow)">yellow</b> <b style="color:#6a9bff">blue</b> buttons answer, Back pauses. Keyboard: <kbd>1</kbd>–<kbd>4</kbd>, <kbd>A</kbd> auto, <kbd>D</kbd> double down, <kbd>H</kbd> hint, <kbd>N</kbd> new spot, <kbd>Esc</kbd> pause.</p>
       </div>
       <p class="credits">Free and open source (MIT). <a href="https://github.com/weatherpower/town-hunt" target="_blank" rel="noopener">Source on GitHub</a> · Not affiliated with Google or any railroad; Street View imagery © Google.</p>
     </footer>
@@ -381,17 +436,19 @@ h1 .amp { color: var(--red); }
     <div class="cover br" id="coverBr" hidden>Upside down!</div>
     <div class="cover tr" id="coverTr" hidden>Rearview mirror</div>
     <div class="banner-wrap"><div class="banner" id="banner" hidden></div></div>
-    <div class="loading paper" id="loading">
+    <div class="loading stage" id="loading">
       <div class="road" aria-hidden="true"></div>
       <div class="xing" aria-hidden="true"><i></i><i></i></div>
       <p id="loadingText">Driving to the next town…</p>
       <small id="loadingSub"></small>
     </div>
-    <div class="reveal paper" id="reveal" hidden>
+    <div class="host" id="host" hidden><div class="earl" id="hostEarl" aria-hidden="true"></div><p class="bubble" id="hostSay" aria-live="polite"></p></div>
+    <div class="reveal" id="reveal" hidden>
       <div class="reveal-info">
+        <div class="quip"><div class="earl" id="rvEarl" aria-hidden="true"></div><p class="bubble" id="rvQuip"></p></div>
         <div class="board"><small id="rvLabel">You were in</small><div class="flapline" id="rvTown"></div><div class="meta" id="rvMeta"></div><div class="rr-stripe" id="rvStripe" hidden></div></div>
-        <p class="addr" id="rvAddr"></p>
         <div class="results" id="rvResults"></div>
+        <p class="addr" id="rvAddr"></p>
         <button type="button" class="next" id="nextBtn">Next town</button>
       </div>
       <iframe class="minimap" id="rvMap" title="Map of the answer"></iframe>
@@ -423,25 +480,27 @@ h1 .amp { color: var(--red); }
 
 <!-- ============================================================ PAUSE -->
 <div class="pause" id="pause" hidden>
-  <div class="pause-card paper" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-    <h2 id="pauseTitle">Paused</h2>
-    <p>The shot clock is stopped.</p>
-    <button type="button" class="start" id="resumeBtn">Keep playing</button>
+  <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Commercial break</h2>
+    <p>The shot clock is stopped. Go get a snack.</p>
+    <button type="button" class="start" id="resumeBtn">Back to the show</button>
     <button type="button" class="ghost" id="quitBtn">Quit to menu</button>
   </div>
 </div>
 
 <!-- ============================================================ END -->
-<section id="end" class="paper" hidden aria-labelledby="winner">
+<section id="end" class="stage" hidden aria-labelledby="winner">
   <div class="end-inner">
-    <p class="end-pack" id="endPack"></p>
-    <h2 class="winner" id="winner"></h2>
+    <div class="end-top">
+      <div class="end-sign bulbs"><p class="end-pack" id="endPack"></p><h2 class="winner" id="winner"></h2></div>
+      <div class="earl-box"><div class="earl" id="endEarl" aria-hidden="true"></div><p class="bubble" id="endQuip"></p></div>
+    </div>
     <span class="record" id="record" hidden>New best trip!</span>
     <div class="finals" id="finals"></div>
     <p class="rival-line" id="rivalLine"></p>
     <div class="awards" id="awards"></div>
     <div class="end-actions">
-      <button type="button" class="start" id="againBtn">Play again</button>
+      <button type="button" class="start" id="againBtn">Run it back</button>
       <button type="button" class="ghost" id="setupBtn">Change settings</button>
     </div>
     <div class="log"><table id="logTable"></table></div>
@@ -521,31 +580,44 @@ const RAIL_PACKS = {
   redrails: {
     title: "Red River Rails", blurb: "Southeast Oklahoma & Arkansas: Kiamichi, CPKC, UP and the short lines", region: "state",
     spots: [
-      ["KRR","Durant","OK",33.98030,-96.30325],["KRR","Fort Towson","OK",34.01683,-95.26485],["KRR","Hugo","OK",34.05514,-95.53445],
-      ["KRR","Idabel","OK",33.89341,-94.82892],["KRR","Millerton","OK",33.98955,-95.02626],["KRR","Soper","OK",34.03086,-95.69528],
+      ["KRR","Ashdown","AR",33.68964,-94.28359],["KRR","Durant","OK",33.98030,-96.30325],["KRR","Foreman","AR",33.78326,-94.47403],
+      ["KRR","Fort Towson","OK",34.01683,-95.26485],["KRR","Fulton","AR",33.66634,-93.72927],["KRR","Hope","AR",33.67171,-93.59571],
+      ["KRR","Hugo","OK",34.05514,-95.53445],["KRR","Idabel","OK",33.89341,-94.82892],["KRR","Millerton","OK",33.98955,-95.02626],
+      ["KRR","Soper","OK",34.03086,-95.69528],["CPKC","Ashdown","AR",33.69759,-94.14617],["CPKC","Bunch","OK",35.69374,-94.76142],
       ["CPKC","Cameron","OK",35.13085,-94.53593],["CPKC","Grannis","AR",34.19885,-94.34931],["CPKC","Heavener","OK",34.88928,-94.60292],
-      ["CPKC","Mena","AR",34.58271,-94.23646],["CPKC","Poteau","OK",35.04760,-94.61947],["UP","Cherry Valley","AR",35.39508,-90.75444],
-      ["UP","Harrisburg","AR",35.53010,-90.72375],["UP","Kensett","AR",35.26029,-91.63897],["UP","Kiowa","OK",34.71908,-95.90746],
-      ["UP","Mayflower","AR",34.93214,-92.44650],["BNSF","Blytheville","AR",35.84271,-89.91433],["BNSF","Marion","AR",35.16871,-90.12725],
-      ["BNSF","Turrell","AR",35.40265,-90.23400],["TOE","Broken Bow","OK",34.02731,-94.75698],["TOE","Eagletown","OK",34.03270,-94.58276],
-      ["TOE","Idabel","OK",34.03353,-94.90918],["TOE","Valliant","OK",34.02488,-95.08701],["DQE","De Queen","AR",34.02877,-94.34308],
-      ["DQE","Dierks","AR",34.11768,-94.01579],["DQE","Lockesburg","AR",33.97012,-94.17442],["DQE","Nashville","AR",34.08456,-93.86935],
-      ["ARSO","Ashdown","AR",33.67668,-93.98754],["ARSO","Mineral Springs","AR",33.87332,-93.91316],["ARSO","Saratoga","AR",33.76749,-93.91287],
-      ["ARSO","Waldron","AR",34.93314,-94.25798],["AOK","Howe","OK",34.95126,-94.64051],["AOK","McAlester","OK",34.88045,-95.60835],
+      ["CPKC","Hope","AR",33.66360,-93.59295],["CPKC","Mena","AR",34.58271,-94.23646],["CPKC","Poteau","OK",35.04760,-94.61947],
+      ["CPKC","Stilwell","OK",35.79840,-94.63041],["CPKC","Westville","OK",35.92285,-94.61080],["UP","Cherry Valley","AR",35.39508,-90.75444],
+      ["UP","Crawfordsville","AR",35.22389,-90.32779],["UP","Harrisburg","AR",35.53010,-90.72375],["UP","Haskell","AR",34.51554,-92.62714],
+      ["UP","Jonesboro","AR",35.73401,-90.68653],["UP","Kensett","AR",35.26029,-91.63897],["UP","Kiowa","OK",34.71908,-95.90746],
+      ["UP","Mayflower","AR",34.93214,-92.44650],["UP","Mulberry","AR",35.49510,-94.05203],["UP","Vian","OK",35.49795,-94.97384],
+      ["BNSF","Blytheville","AR",35.84271,-89.91433],["BNSF","Henryetta","OK",35.43624,-95.98579],["BNSF","Holdenville","OK",35.09076,-96.38865],
+      ["BNSF","Jonesboro","AR",35.82955,-90.66178],["BNSF","Marion","AR",35.16871,-90.12725],["BNSF","Osceola","AR",35.69761,-89.96834],
+      ["BNSF","Turrell","AR",35.40265,-90.23400],["TOE","Broken Bow","OK",34.02731,-94.75698],["TOE","De Queen","AR",34.02877,-94.34308],
+      ["TOE","Dierks","AR",34.11768,-94.01579],["TOE","Eagletown","OK",34.03270,-94.58276],["TOE","Idabel","OK",34.03353,-94.90918],
+      ["TOE","Lockesburg","AR",33.97012,-94.17442],["TOE","Nashville","AR",34.08456,-93.86935],["TOE","Valliant","OK",34.02488,-95.08701],
+      ["ARSO","Ashdown","AR",33.67668,-93.98754],["ARSO","Mineral Springs","AR",33.87332,-93.91316],["ARSO","Nashville","AR",33.92016,-93.87569],
+      ["ARSO","Saratoga","AR",33.76749,-93.91287],["ARSO","Waldron","AR",34.93314,-94.25798],["AOK","Alderson","OK",34.89952,-95.69212],
+      ["AOK","Hartshorne","OK",34.84532,-95.55202],["AOK","Howe","OK",34.95126,-94.64051],["AOK","McAlester","OK",34.88045,-95.60835],
       ["AOK","Red Oak","OK",34.94367,-95.16511],["AOK","Wilburton","OK",34.91874,-95.27147],["AOK","Wister","OK",34.95715,-94.83374],
-      ["AM","Fort Smith","AR",35.31240,-94.43314],["AM","Rogers","AR",36.39244,-94.08323],["AM","Van Buren","AR",35.43950,-94.34572],
-      ["AM","West Fork","AR",35.93995,-94.18854],["FSR","Barling","AR",35.32161,-94.29745],["FSR","Fort Smith","AR",35.35657,-94.42306],
-      ["MNA","Batesville","AR",35.76824,-91.55839],["MNA","Harrison","AR",36.31292,-92.98171],["MNA","Mountain View","AR",35.92878,-92.09234],
-      ["MNA","Salesville","AR",36.22062,-92.31836],["MNA","Yellville","AR",36.24349,-92.70736],["AKMD","Dermott","AR",33.52675,-91.46851],
-      ["AKMD","Hot Springs","AR",34.49463,-93.00424],["AKMD","Malvern","AR",34.42890,-92.84745],["AKMD","Tillar","AR",33.65073,-91.37593],
-      ["AKMD","Wilmar","AR",33.62698,-91.93957],["LRWN","Adona","AR",35.04524,-92.84404],["LRWN","Bigelow","AR",34.99076,-92.62267],
-      ["LRWN","Casa","AR",35.02791,-93.07179],["LRWN","Little Rock","AR",34.78808,-92.35315],["LRWN","Ola","AR",35.03315,-93.21739],
-      ["LNW","Emerson","AR",33.06082,-93.18234],["LNW","Magnolia","AR",33.20303,-93.22826],["LNW","McNeil","AR",33.34488,-93.21198],
-      ["FP","Banks","AR",33.68090,-92.35416],["FP","Crossett","AR",33.21886,-91.98579],["FP","Hermitage","AR",33.38356,-92.15130],
-      ["FP","New Edinburg","AR",33.76370,-92.37210],["NLA","Dermott","AR",33.51835,-91.33514],["NLA","Lake Village","AR",33.32085,-91.28746],
-      ["NLA","McGehee","AR",33.60698,-91.36595],["WSR","Warren","AR",33.60860,-92.07073],["OUCH","El Dorado","AR",33.13517,-92.64916],
-      ["EDW","El Dorado","AR",33.18997,-92.69485],["DR","Russellville","AR",35.27291,-93.12649],["PNW","Prescott","AR",33.79940,-93.38828],
-      ["ALM","Crossett","AR",33.12777,-91.89414]
+      ["AM","Fayetteville","AR",36.12675,-94.16560],["AM","Fort Smith","AR",35.31240,-94.43314],["AM","Lowell","AR",36.25399,-94.13082],
+      ["AM","Mountainburg","AR",35.60797,-94.18508],["AM","Rogers","AR",36.39244,-94.08323],["AM","Rudy","AR",35.52827,-94.27327],
+      ["AM","Springdale","AR",36.18832,-94.12732],["AM","Van Buren","AR",35.43950,-94.34572],["AM","West Fork","AR",35.93995,-94.18854],
+      ["AM","Winslow","AR",35.81001,-94.13206],["FSR","Barling","AR",35.32161,-94.29745],["FSR","Fort Smith","AR",35.35657,-94.42306],
+      ["MNA","Batesville","AR",35.76824,-91.55839],["MNA","Calico Rock","AR",36.08414,-92.12177],["MNA","Harrison","AR",36.31292,-92.98171],
+      ["MNA","Magness","AR",35.70196,-91.48290],["MNA","Mountain Home","AR",36.25873,-92.47382],["MNA","Mountain View","AR",35.92878,-92.09234],
+      ["MNA","Norfork","AR",36.16234,-92.27021],["MNA","Salesville","AR",36.22062,-92.31836],["MNA","Sulphur Rock","AR",35.74590,-91.50830],
+      ["MNA","Yellville","AR",36.24349,-92.70736],["AKMD","Dermott","AR",33.52675,-91.46851],["AKMD","Helena-West Helena","AR",34.50663,-90.59751],
+      ["AKMD","Hot Springs","AR",34.49463,-93.00424],["AKMD","Malvern","AR",34.42890,-92.84745],["AKMD","Monticello","AR",33.59523,-91.72494],
+      ["AKMD","North Little Rock","AR",34.77760,-92.14606],["AKMD","Piney","AR",34.51854,-93.11269],["AKMD","Rockport","AR",34.38733,-92.81881],
+      ["AKMD","Tillar","AR",33.65073,-91.37593],["AKMD","Wilmar","AR",33.62698,-91.93957],["LRWN","Adona","AR",35.04524,-92.84404],
+      ["LRWN","Bigelow","AR",34.99076,-92.62267],["LRWN","Casa","AR",35.02791,-93.07179],["LRWN","Danville","AR",35.06958,-93.31926],
+      ["LRWN","Houston","AR",35.03281,-92.69280],["LRWN","Little Rock","AR",34.78808,-92.35315],["LRWN","Ola","AR",35.03315,-93.21739],
+      ["LRWN","Roland","AR",34.86276,-92.47264],["LNW","Emerson","AR",33.06082,-93.18234],["LNW","Magnolia","AR",33.20303,-93.22826],
+      ["LNW","McNeil","AR",33.34488,-93.21198],["FP","Banks","AR",33.68090,-92.35416],["FP","Crossett","AR",33.21886,-91.98579],
+      ["FP","Fordyce","AR",33.80882,-92.40636],["FP","Hermitage","AR",33.38356,-92.15130],["FP","New Edinburg","AR",33.76370,-92.37210],
+      ["NLA","Dermott","AR",33.51835,-91.33514],["NLA","Lake Village","AR",33.32085,-91.28746],["NLA","McGehee","AR",33.60698,-91.36595],
+      ["WSR","Warren","AR",33.60860,-92.07073],["OUCH","El Dorado","AR",33.13517,-92.64916],["EDW","El Dorado","AR",33.18997,-92.69485],
+      ["DR","Russellville","AR",35.27291,-93.12649],["PNW","Prescott","AR",33.79940,-93.38828],["ALM","Crossett","AR",33.12777,-91.89414]
     ]
   },
   classone: {
@@ -593,8 +665,7 @@ const RAILROADS = {
   CPKC: { name: "Canadian Pacific Kansas City", sub: "CPKC", fact: "Headquartered in Calgary, Alberta", color: "#c8102e" },
   CN: { name: "Canadian National", sub: "CN", fact: "Headquartered in Montreal, Quebec", color: "#d52b1e" },
   KRR: { name: "Kiamichi Railroad", sub: "Short line", fact: "Home base: Hugo, Oklahoma", color: "#f2b630" },
-  TOE: { name: "Texas, Oklahoma & Eastern", sub: "Short line", fact: "", color: "#2c9a52" },
-  DQE: { name: "De Queen & Eastern", sub: "Short line", fact: "", color: "#c8102e" },
+  TOE: { name: "Texas, Oklahoma & Eastern", sub: "With the De Queen & Eastern", fact: "Runs as one railroad with the De Queen & Eastern out of De Queen, Arkansas", color: "#2c9a52" },
   ARSO: { name: "Arkansas Southern", sub: "Short line", fact: "", color: "#f26a21" },
   AOK: { name: "Arkansas-Oklahoma Railroad", sub: "Short line", fact: "", color: "#2b63c6" },
   FSR: { name: "Fort Smith Railroad", sub: "Short line", fact: "", color: "#7a1f3d" },
@@ -637,9 +708,127 @@ const TWISTS = [
   { id: "mirror", name: "Rearview Mirror", desc: "Everything's backwards, even the signs" },
   { id: "gray", name: "Old Postcard", desc: "No colors to help you" },
   { id: "tunnel", name: "Tunnel Vision", desc: "You can only see the middle" },
-  { id: "speed", name: "Speed Round", desc: "15 seconds a pick. Go!" }
+  { id: "speed", name: "Speed Round", desc: "15 seconds a pick. Go!" },
+  { id: "wobble", name: "Seasick", desc: "Somebody's driving with their knees" }
 ];
-const TWIST_BONUS = 50, STREAK_BONUS = 25, BASE_POINTS = 100, QUICK_BONUS = 25, QUICK_SECS = 10, SPEED_SECS = 15;
+const TWIST_BONUS = 50, STREAK_BONUS = 25, BASE_POINTS = 100, QUICK_BONUS = 25, QUICK_SECS = 10, SPEED_SECS = 15, HEIST = 50;
+
+// ------------------------------------------------------------------------------------------ Big Earl, the host
+const EARL_SVG = `<svg viewBox="0 0 100 100"><path d="M10 100c3-19 19-27 40-27s37 8 40 27Z" fill="#c8361f"/><path d="M40 73h20l-10 15Z" fill="#fff4dc"/>
+<path d="M37 84l13 5 13-5v11l-13-5-13 5Z" fill="#ffc51c" stroke="#160f0b" stroke-width="1.5"/><circle cx="50" cy="89.5" r="3" fill="#ff6b1a"/>
+<circle cx="26" cy="51" r="5" fill="#eaa87c"/><circle cx="74" cy="51" r="5" fill="#eaa87c"/><ellipse cx="50" cy="50" rx="24" ry="26" fill="#f2bc92"/>
+<path d="M25 37c0-15 11-23 25-23s25 8 25 23Z" fill="#1d3f8f"/><path d="M21 36h58c0 5-3 7-8 7H29c-5 0-8-2-8-7Z" fill="#122b63"/>
+<rect x="41" y="21" width="18" height="10" rx="2" fill="#ffd25e"/><path d="M45 26h10" stroke="#160f0b" stroke-width="2"/>
+<path class="brow" d="M34 46c3-3 8-3 11 0" fill="none" stroke="#6b6158" stroke-width="3.5" stroke-linecap="round"/><path class="brow" d="M55 46c3-3 8-3 11 0" fill="none" stroke="#6b6158" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="40" cy="52" r="3.2" fill="#160f0b"/><circle cx="60" cy="52" r="3.2" fill="#160f0b"/><circle cx="41" cy="51" r="1" fill="#fff"/><circle cx="61" cy="51" r="1" fill="#fff"/>
+<ellipse cx="50" cy="60" rx="5.5" ry="4.5" fill="#e0916a"/><ellipse class="mouth" cx="50" cy="72.5" rx="6" ry="2.2" fill="#5a1a12"/>
+<path d="M27 67c6-7 15-7 23-2 8-5 17-5 23 2-3 0-5 4-11 4-5 0-8-2-12-3-4 1-7 3-12 3-6 0-8-4-11-4Z" fill="#7a4a24"/></svg>`;
+
+// Lines take {n} (whose turn), {w}/{l} (winner/loser), {a}/{b} (players), {rr} (railroad), {x} (a number).
+const QUIPS = {
+  setup: ["Howdy, I'm Big Earl. Pick a pack and let's get this show on the road.", "I've been to every one of these towns. Twice. Once on purpose.",
+    "Pro tip: the red button is the red one.", "Railroads mode is for people who wave at trains. I respect that.",
+    "Hit Surprise Me if you can't make a decision. I can't either. Ask my wife.", "Grab a snack. Grab two. I'll wait.",
+    "Fun fact: I failed my driver's test four times. Now I host a driving show.", "Winner gets bragging rights. Loser does the dishes. House rules."],
+  startTown: ["{n}, you're up. Read the signs, not the vibes.", "{n}, look for a water tower. Water towers never lie.",
+    "{n}, if you see a Sonic, that narrows it down to… everywhere.", "Take your time, {n}. Actually, don't.", "{n}, squint harder. Science says it helps.",
+    "{n}, check the license plates. Or the church signs. Church signs know everything.", "{n}, the Dollar General won't help you. There's one in every town.",
+    "{n}, look at the dirt. Red dirt means Oklahoma. Probably. Don't quote me."],
+  startRail: ["{n}, whose tracks? Look for the logo on a signal box or a locomotive.", "{n}, rusty rails and weeds? Smells like a short line.",
+    "{n}, no train in sight? Classic. Every time I want one, nothing.", "{n}, listen close… nope, that's just the fridge.",
+    "{n}, shiny welded rail and big signals usually means a Class I.", "{n}, if a train shows up, count the cars. Not for points. It's just fun.",
+    "{n}, look both ways. That's not a hint, that's safety advice."],
+  one: ["{w} called it! {l}, buddy… you were in the wrong area code.", "{w} knew it. {l} is still looking for the exit.",
+    "Ding ding! {w} gets the points. {l} gets my sympathy.", "{w} nailed it. {l}, I've seen better guesses from a Magic 8 Ball.",
+    "{w}, beautiful. {l}, we'll get you a map for Christmas.", "Point to {w}! {l}, it's okay. Everybody's wrong sometimes. You more than most."],
+  both: ["Both of you! Somebody's been studying.", "Two for two. Boring, but correct.", "Everybody gets points! Nobody gets a car. Budget cuts.",
+    "Look at you two. Big brains in this house tonight.", "Both right. I've got nothing to make fun of. I hate it."],
+  none: ["Neither of you. I'm embarrassed for the whole household.", "Wow. Two wrong answers and zero shame.",
+    "That's a no from both of you. The town's feelings are hurt.", "Swing and a miss. And another miss. Tremendous.",
+    "Nope. I'd say good try, but I'm a professional."],
+  noneRail: ["Nope. The tracks were right there. Right there!", "Neither of you. The train has left the station. Without you.",
+    "Wrong, wrong. Somebody call the railfans, we need an intervention."],
+  ddWon: ["{n} doubled down and cashed in! Big money!", "{n} bet the farm and kept the farm. Plus a second farm."],
+  ddLost: ["{n} doubled down and… oh no. Oh, honey, no.", "{n} bet big and lost big. Vegas would love you, {n}."],
+  heist: ["{w} robbed {l} blind! {x} points, gone. Call the sheriff.", "Stick 'em up! {w} just took {x} off {l}'s plate."],
+  streak: ["{n} is on fire! Somebody get a hose.", "{n} hasn't missed in a while. Is somebody cheating? I'm just asking."],
+  tripRight: ["Town cleared! Keep it between the ditches.", "Correct! The navigator gets a fry.", "Right on! Turn the radio up.", "Nailed it. Next stop!"],
+  tripRail: ["Right on track! All aboard.", "Correct! Somebody blow the horn.", "Nailed it. You've earned your conductor's hat."],
+  tripFlat: ["Flat tire! Who's got the jack?", "Wrong. Somebody check the map. Somebody find the map.", "Ka-blam. That's a flat. Use the spare."],
+  tripOut: ["And that's the last spare. You're walking home.", "Out of tires! I'll send a tow truck. Eventually."],
+  auto: ["Letting the dice drive? Bold.", "Auto pick. The coward's buzzer.", "Spin it! Science has failed us."],
+  clockOut: ["Time's up! Thinking is not a strategy.", "Too slow! The dice are taking over."],
+  doubleDown: ["{n} doubled down! Somebody hold my coffee.", "{n} is going all in. I love it. I hate it. I love it."],
+  twist: ["Twist round! Don't blame me, I just work here.", "Uh oh, the producers are messing with the camera again."],
+  final: ["Final round, double points. This is where legends are made. Or roasted.", "Last one and it's worth double. No pressure. Lots of pressure."],
+  heistStart: ["Stick-up round! Get it right and you rob {x} points off the other one.", "Robbery round! The right answer steals {x} points. I didn't make the rules. I did, actually."],
+  win: ["{w} wins! {l}, we'll get you a GPS for your birthday.", "{w} takes the crown! {l} takes the bus home.", "Your champion, {w}! {l}, go do the dishes.",
+    "{w} wins it! {l}, there's always next time. Or the time after that."],
+  tie: ["A tie! Nobody wins, nobody's happy. Perfect family game.", "Dead even! You two should get a room. A game room. For a rematch."],
+  tripEnd: ["Road trip's over. {x} cleared! Not bad for a car with no tires.", "That's the trip. {x} stops. I've seen worse. I've also seen better."],
+  tripZero: ["Stranded in the driveway. That's a new record. The bad kind."]
+};
+const LOADING = {
+  town: ["Asking a cow for directions…", "Missed the exit. Turning around…", "Stopping for a gas station corn dog…", "Waiting on a tractor to pull over…",
+    "Following a Buick doing 38 in a 55…", "Passing the same Dollar General again…", "Arguing about who has the map…", "Rolling the window down for no reason…",
+    "Somebody has to pee. Pulling over…", "Taking the scenic route. On purpose. Probably…"],
+  rail: ["Waiting on a two-mile coal train…", "Counting the cars. 112… 113… 114…", "Stuck at the crossing. Again…", "Waving at the engineer…",
+    "Somebody put a penny on the rail…", "The conductor's on his lunch break…", "Greasing the switches…", "Backing up for a run at the hill…",
+    "Following the tracks. Literally…"]
+};
+const lastLine = {};
+function line(kind, vars) {
+  const arr = QUIPS[kind] || LOADING[kind];
+  let i = rand(arr.length);
+  if (arr.length > 1 && i === lastLine[kind]) i = (i + 1) % arr.length;
+  lastLine[kind] = i;
+  return arr[i].replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] != null ? vars[k] : ""));
+}
+
+// Earl's voice: the browser's own speech, if it has one. Mouth flaps either way.
+const voice = {
+  pick() {
+    if (!("speechSynthesis" in window)) return null;
+    const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    return vs.find((v) => /en-US/i.test(v.lang) && /david|guy|fred|male|alex|christopher|eric|roger/i.test(v.name)) || vs.find((v) => /en-US/i.test(v.lang)) || vs[0] || null;
+  },
+  stop() { try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {} }
+};
+if ("speechSynthesis" in window) try { speechSynthesis.getVoices(); } catch (e) {}
+let talkTimer = 0;
+function talk(earlId, text, speak) {
+  const earl = $(earlId);
+  document.querySelectorAll(".earl.talking").forEach((e) => e.classList.remove("talking"));
+  clearTimeout(talkTimer);
+  earl.classList.add("talking");
+  const done = () => earl.classList.remove("talking");
+  talkTimer = setTimeout(done, Math.min(7000, 500 + text.length * 55));
+  voice.stop();
+  if (!speak || !cfg.sound || cfg.voice !== "on" || !("speechSynthesis" in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text.replace(/…/g, "..."));
+    const v = voice.pick();
+    if (v) u.voice = v;
+    u.rate = 1.06; u.pitch = 0.75; u.volume = 1;
+    u.onend = () => { clearTimeout(talkTimer); done(); };
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+// Earl pops up in the corner of the picture for a few seconds.
+let hostTimer = 0;
+function host(text, speak, hold) {
+  clearTimeout(hostTimer);
+  $("host").hidden = false;
+  $("hostSay").textContent = text;
+  talk("hostEarl", text, speak);
+  hostTimer = setTimeout(hideHost, hold || Math.max(4500, text.length * 75));
+}
+// While the street is still loading, hold the line until the picture shows.
+function queueHost(text, speak) {
+  if (!$("loading").hidden && G && G.cur) G.cur.quip = { text, speak };
+  else host(text, speak);
+}
+function hideHost() { clearTimeout(hostTimer); $("host").hidden = true; }
 const TRIP_TIRES = 3, TRIP_HINTS = 3, GAS_EVERY = 5;
 
 // ------------------------------------------------------------------------------------------ Street View lookup
@@ -709,7 +898,7 @@ const store = {
 };
 const cfg = {
   hunt: store.get("hunt", "towns"), pack: store.get("pack", "redriver"), rounds: store.get("rounds", 10), difficulty: store.get("difficulty", "hard"),
-  mode: store.get("mode", "duel"), clock: store.get("clock", 0), twists: store.get("twists", "on"), sound: store.get("sound", true)
+  mode: store.get("mode", "duel"), clock: store.get("clock", 0), twists: store.get("twists", "on"), sound: store.get("sound", true), voice: store.get("voice", "on")
 };
 const packsFor = (hunt) => (hunt === "rail" ? RAIL_PACKS : PACKS);
 if (!packsFor(cfg.hunt)[cfg.pack]) cfg.pack = Object.keys(packsFor(cfg.hunt))[0];
@@ -825,6 +1014,23 @@ const sfx = {
   whoosh() { this.tone(1200, 0.3, "sine", 0.08, 0, 180); },
   twist() { this.tone(300, 0.18, "square", 0.06, 0, 600); this.tone(600, 0.25, "square", 0.06, 0.18, 300); },
   cash() { [1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.18, "triangle", 0.1, i * 0.07)); },
+  // short bursts of filtered noise: claps, cymbals
+  noise(dur, vol, when = 0, lo = 1000, hi = 6000) {
+    if (!cfg.sound) return;
+    try {
+      const c = this.ac(), t0 = c.currentTime + when, n = Math.ceil(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = buf; hp.type = "highpass"; hp.frequency.value = lo; lp.type = "lowpass"; lp.frequency.value = hi;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      src.connect(hp).connect(lp).connect(g).connect(c.destination);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  },
+  applause() { for (let i = 0; i < 60; i++) this.noise(0.04 + Math.random() * 0.04, 0.03 + Math.random() * 0.05, Math.pow(Math.random(), 1.6) * 2, 900, 5000); },
+  rimshot() { this.tone(190, 0.12, "sine", 0.3, 0, 100); this.tone(160, 0.14, "sine", 0.3, 0.17, 80); this.noise(0.7, 0.13, 0.36, 5000, 14000); },
+  slide() { this.tone(1500, 0.55, "sine", 0.09, 0, 260); },
+  siren() { for (let i = 0; i < 3; i++) { this.tone(600, 0.35, "square", 0.05, i * 0.6, 1100); this.tone(1100, 0.25, "square", 0.05, i * 0.6 + 0.35, 600); } },
   fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i > 3 ? 0.45 : 0.2, "triangle", 0.13, i * 0.14)); }
 };
 
@@ -867,7 +1073,7 @@ function recordRivalry(a, b, winner) {
 }
 
 // ------------------------------------------------------------------------------------------ setup screen
-const SEGS = [["mode", "mode"], ["rounds", "rounds"], ["difficulty", "difficulty"], ["clockOpt", "clock"], ["twists", "twists"]];
+const SEGS = [["mode", "mode"], ["rounds", "rounds"], ["difficulty", "difficulty"], ["clockOpt", "clock"], ["twists", "twists"], ["voiceOpt", "voice"]];
 let surprising = false;
 
 function renderSetup() {
@@ -970,7 +1176,7 @@ function startGame() {
   G = {
     duel, rail, names, pack, pool, round: 0, rounds: duel ? Math.min(cfg.rounds, pool.length) : Infinity, order: shuffle(pool),
     scores: [0, 0], shown: [0, 0], streak: [0, 0], bestStreak: [0, 0], right: [0, 0], autos: [0, 0], twistRight: [0, 0], quicks: [0, 0],
-    clutch: [false, false], lifeline: [true, true], dd: [true, true], ddWon: [false, false],
+    clutch: [false, false], lifeline: [true, true], dd: [true, true], ddWon: [false, false], steals: [0, 0],
     trip: { tires: TRIP_TIRES, cleared: 0, miles: 0, hints: TRIP_HINTS, prev: null, streak: 0, best: 0 },
     log: [], next: null, cur: null, spinning: false, timersPending: false
   };
@@ -1006,8 +1212,8 @@ async function playRound() {
   $("reveal").hidden = true;
   setHint(HINT_TEXT);
   stopTimers(); $("clock").hidden = true; $("quick").hidden = true;
-  setTwist(null); $("banner").hidden = true;
-  setLoading(true, G.rail ? "Heading down the line…" : "Driving to the next town…", "");
+  setTwist(null); $("banner").hidden = true; hideHost();
+  setLoading(true, line(G.rail ? "rail" : "town"), "");
   if (G.rail) sfx.bell();
   const game = G, r = await G.next;
   if (G !== game) return;   // quit to the menu while the street was loading
@@ -1024,23 +1230,32 @@ async function playRound() {
     return playRound();
   }
   const final = G.duel && n === G.rounds - 1;
-  const twist = cfg.twists === "on" && n > 0 && Math.random() < 0.3 ? TWISTS[rand(TWISTS.length)] : null;
+  const heist = G.duel && !final && n > 0 && Math.random() < 0.15;
+  const twist = !heist && cfg.twists === "on" && n > 0 && Math.random() < 0.3 ? TWISTS[rand(TWISTS.length)] : null;
   const worth = (BASE_POINTS + (twist ? TWIST_BONUS : 0)) * (final ? 2 : 1);
   const heading = r.pano.aimed ? r.pano.heading : r.pano.heading + (Math.random() < 0.5 ? 0 : 180);
   G.cur = {
     town: r.item, pano: r.pano, heading: Math.round(heading) % 360,
     choices: makeChoices(r.item), picks: G.duel ? [null, null] : [null], auto: [false, false], quick: [false, false], dd: [false, false], hint: false,
-    turn: G.duel ? n % 2 : 0, twist, final, worth, removed: [], turnStart: 0
+    turn: G.duel ? n % 2 : 0, twist, final, heist, worth, removed: [], turnStart: 0
   };
   if (n + 1 < G.rounds) G.next = prepare(itemFor(n + 1));
   loadView();
   renderAnswers();
   renderHud();
   renderTurn();
-  if (twist || final) showBanner(twist, final, worth);
+  if (twist || final || heist) showBanner(twist, final, worth, heist);
+  else queueHost(line(G.rail ? "startRail" : "startTown", { n: G.names[G.cur.turn] }), false);
 }
 
-function showBanner(twist, final, worth) {
+function showBanner(twist, final, worth, heist) {
+  if (heist) {
+    banner(G.rail ? "Train Robbery!" : "Highway Robbery!", `Get it right and steal ${HEIST} points from the other player. Worth ${worth}.`, "heist");
+    sfx.siren();
+    queueHost(line("heistStart", { x: HEIST }), true);
+    return;
+  }
+  queueHost(line(final ? "final" : "twist"), true);
   const title = [final ? "Final round · double points" : "", twist ? "Twist: " + twist.name : ""].filter(Boolean).join(" + ");
   banner(title, (G.duel ? `Worth ${worth} points. ` : "") + (twist ? twist.desc : "Winner takes all!"), final ? "final" : "");
   sfx.twist();
@@ -1077,6 +1292,7 @@ function setLoading(on, text, sub) {
   if (!on && wasOn && G && G.cur) {
     if (G.cur.turn !== null && G.cur.twist && !$("sv").className) setTwist(G.cur.twist);   // start twists once the street is showing
     if (G.timersPending) startTimers();
+    if (G.cur.quip && G.cur.turn !== null) { const q = G.cur.quip; G.cur.quip = null; host(q.text, q.speak); }
   }
 }
 
@@ -1233,6 +1449,7 @@ function autoPick(fromClock) {
   const target = rand(avail.length), hops = avail.length * 3 + target;
   G.spinning = true;
   $("autoBtn").disabled = true;
+  host(line(fromClock ? "clockOut" : "auto"), false, 3500);
   setHint(fromClock ? "Time's up! The game is picking for you…" : "Auto pick is spinning…", true);
   let k = 0;
   (function step() {
@@ -1255,6 +1472,7 @@ function doubleDown() {
   G.dd[c.turn] = false;
   c.dd[c.turn] = true;
   sfx.cash();
+  host(line("doubleDown", { n: G.names[c.turn] }), true);
   renderTurn();
   setHint(`${G.names[c.turn]} doubled down: right is worth twice as much, wrong costs ${BASE_POINTS}.`, true);
 }
@@ -1321,6 +1539,7 @@ function closePause() {
 }
 function quitToMenu() {
   $("pause").hidden = true;
+  hideHost(); voice.stop();
   stopTimers();
   G = null;
   $("sv").src = "about:blank";
@@ -1332,7 +1551,7 @@ function reveal() {
   const c = G.cur;
   stopTimers(); $("clock").hidden = true;
   c.turn = null;
-  setTwist(null); $("banner").hidden = true;
+  setTwist(null); $("banner").hidden = true; hideHost();
   const right = rightIndex(c);
   const worth = c.hint ? Math.round(c.worth / 2) : c.worth;
   const got = c.picks.map((p) => p === right);
@@ -1358,6 +1577,11 @@ function reveal() {
       G.bestStreak[k] = Math.max(G.bestStreak[k], G.streak[k]);
       gains.push({ pts, bonus });
     });
+    // robbery round: a lone right answer steals from the other player
+    if (c.heist && got[0] !== got[1]) {
+      const k = got[0] ? 0 : 1, o = 1 - k, steal = Math.min(HEIST, G.scores[o]);
+      if (steal) { G.scores[o] -= steal; G.scores[k] += steal; gains[k].bonus.push(["robbery", steal]); gains[o].bonus.push(["robbed", -steal]); G.steals[k] += steal; c.stole = steal; }
+    }
   } else {
     c.miles = G.trip.prev ? km(G.trip.prev, c.town) * 0.621371 : 0;
     G.trip.miles += c.miles;
@@ -1398,7 +1622,24 @@ function reveal() {
   setHint("");
   renderHud();
 
-  // the flip board
+  // Big Earl's two cents
+  let quip;
+  if (G.duel) {
+    const vars = { a: G.names[0], b: G.names[1] }, k = got[0] && !got[1] ? 0 : got[1] && !got[0] ? 1 : -1;
+    if (k >= 0) { vars.w = G.names[k]; vars.l = G.names[1 - k]; }
+    const lostDD = c.dd.findIndex((d, i) => d && !got[i]), wonDD = c.dd.findIndex((d, i) => d && got[i]);
+    const hot = got.findIndex((ok, i) => ok && G.streak[i] >= 3 && G.streak[i] % 2 === 1);
+    if (c.stole) quip = line("heist", { ...vars, x: c.stole });
+    else if (lostDD >= 0) quip = line("ddLost", { n: G.names[lostDD] });
+    else if (wonDD >= 0) quip = line("ddWon", { n: G.names[wonDD] });
+    else if (hot >= 0) quip = line("streak", { n: G.names[hot] });
+    else quip = k >= 0 ? line("one", vars) : got[0] ? line("both") : line(G.rail && Math.random() < 0.5 ? "noneRail" : "none");
+  } else {
+    quip = got[0] ? line(G.rail ? "tripRail" : "tripRight") : line(G.trip.tires > 0 ? "tripFlat" : "tripOut");
+  }
+  $("rvQuip").textContent = quip;
+
+  // the letter board
   const title = G.rail ? RAILROADS[c.town.key].name : fullLabel(c.town);
   $("rvLabel").textContent = G.rail ? "You were on the" : "You were in";
   $("rvTown").style.setProperty("--fz", title.length > 24 ? "1.15em" : title.length > 15 ? "1.4em" : "1.75em");
@@ -1417,7 +1658,7 @@ function reveal() {
     if (G.duel) {
       const g = gains[k], total = g.pts + g.bonus.reduce((s, b) => s + b[1], 0);
       rowEl.querySelector(".pts").textContent = (total < 0 ? "−" : "+") + Math.abs(total);
-      const notes = (c.dd[k] ? [got[k] ? "doubled!" : "double down lost"] : []).concat(g.bonus.map(([n, v]) => `${n} +${v}`));
+      const notes = (c.dd[k] ? [got[k] ? "doubled!" : "double down lost"] : []).concat(g.bonus.map(([n, v]) => `${n} ${v < 0 ? "−" : "+"}${Math.abs(v)}`));
       if (notes.length) { const s = document.createElement("small"); s.textContent = notes.join(" · "); rowEl.querySelector(".pts").appendChild(s); }
     }
     box.appendChild(rowEl);
@@ -1435,13 +1676,17 @@ function reveal() {
   $("reveal").hidden = false;
   $("nextBtn").focus({ preventScroll: true });
   flapAnimate($("rvTown"), title, true);
+  talk("rvEarl", quip, true);
   if (gas) setTimeout(() => { banner(gas, `${G.trip.cleared} cleared so far`, "gas"); sfx.cash(); }, 700);
 
   if (got.some(Boolean)) {
     if (G.rail) sfx.horn(); else sfx.honk();
+    sfx.applause();
+    if (c.stole) setTimeout(() => sfx.cash(), 400);
     confetti(G.duel ? got.map((ok, k) => (ok ? COLORS[k] : null)).filter(Boolean).concat(COLORS[3], COLORS[4]) : COLORS);
   } else {
     sfx.wah();
+    setTimeout(() => sfx.rimshot(), 1500);
   }
 }
 
@@ -1458,13 +1703,15 @@ function endGame() {
   $("awards").innerHTML = "";
   $("finals").innerHTML = "";
   $("record").hidden = true;
-  const card = (cls, title, value, sub) => {
+  const card = (cls, title, value, sub, badge) => {
     const d = document.createElement("div");
     d.className = "final " + cls;
-    d.innerHTML = `<span></span><div></div><span class="said"></span>`;
+    d.innerHTML = `<span></span><div></div><span class="said"></span><span class="badge"></span>`;
     d.children[0].textContent = title;
     d.children[1].appendChild(flapTiles(String(value)));
     d.children[2].textContent = sub;
+    d.children[3].textContent = badge || "";
+    d.children[3].hidden = !badge;
     $("finals").appendChild(d);
   };
   const t = $("logTable");
@@ -1475,7 +1722,8 @@ function endGame() {
     const winner = a === b ? null : G.names[a > b ? 0 : 1];
     $("endPack").textContent = `${G.pack.title} · ${G.rounds} rounds`;
     $("winner").textContent = winner ? `${winner} wins!` : `It's a tie at ${a}!`;
-    G.names.forEach((n, k) => card("p" + (k + 1), n, G.scores[k], `${G.right[k]} of ${G.rounds} right`));
+    G.names.forEach((n, k) => card("p" + (k + 1), n, G.scores[k], `${G.right[k]} of ${G.rounds} right`, badgeFor(G.right[k] / G.rounds)));
+    endQuip(winner ? line("win", { w: winner, l: G.names[a > b ? 1 : 0] }) : line("tie"));
     recordRivalry(G.names[0], G.names[1], winner);
     $("rivalLine").textContent = rivalryText(G.names[0], G.names[1]);
     renderAwards();
@@ -1499,7 +1747,8 @@ function endGame() {
     $("endPack").textContent = `${G.pack.title} · Road Trip · ${G.names[0]}`;
     $("winner").textContent = G.trip.cleared ? `You cleared ${plural(G.trip.cleared, word())}!` : "Stranded at the first stop!";
     $("record").hidden = !isRecord;
-    card("team", "Cleared", G.trip.cleared, `out of ${plural(G.log.length, "stop")}`);
+    card("team", "Cleared", G.trip.cleared, `out of ${plural(G.log.length, "stop")}`, badgeFor(G.trip.cleared / Math.max(1, G.log.length)));
+    endQuip(G.trip.cleared ? line("tripEnd", { x: G.trip.cleared }) : line("tripZero"));
     card("team", "Miles", fmt(G.trip.miles), "between your stops");
     card("team", "Best streak", G.trip.best, "right in a row");
     const now = store.get(key, null);
@@ -1518,6 +1767,17 @@ function endGame() {
   $("againBtn").focus({ preventScroll: true });
 }
 
+// a title for each player, by how many they got right
+function badgeFor(r) {
+  const T = G.rail ? ["Can't Find a Train at a Train Station", "Thinks Every Train Is Amtrak", "Waves at Trains", "Knows a Locomotive or Two", "Railfan Royalty"]
+    : ["Lost Since the Driveway", "Professional Tourist", "Asks for Directions", "Knows the Back Roads", "Human GPS"];
+  return "Title: " + T[Math.min(4, Math.floor(r * 5))];
+}
+function endQuip(q) {
+  $("endQuip").textContent = q;
+  setTimeout(() => { if (!$("end").hidden) { talk("endEarl", q, true); setTimeout(() => sfx.rimshot(), 2600); } }, 900);
+}
+
 function renderAwards() {
   const awards = [];
   const leader = (arr) => (arr[0] === arr[1] ? -1 : arr[0] > arr[1] ? 0 : 1);
@@ -1528,12 +1788,15 @@ function renderAwards() {
   k = leader(G.quicks);
   if (k >= 0 && G.quicks[k] >= 2) awards.push({ k, title: "Quick Draw", why: `${G.quicks[k]} right inside ${QUICK_SECS} seconds` });
   G.ddWon.forEach((v, i) => { if (v) awards.push({ k: i, title: "High Roller", why: "Doubled down and nailed it" }); });
+  k = leader(G.steals);
+  if (k >= 0 && G.steals[k] > 0) awards.push({ k, title: "Bandit", why: `Robbed ${G.steals[k]} points off the other player` });
   G.clutch.forEach((v, i) => { if (v) awards.push({ k: i, title: "Clutch", why: "Nailed the double-points final" }); });
   k = leader(G.twistRight);
   if (k >= 0 && G.twistRight[k] > 0) awards.push({ k, title: "Twist Tamer", why: `${plural(G.twistRight[k], "twist round")} right` });
   k = leader(G.autos);
   if (k >= 0 && G.autos[k] >= 2) awards.push({ k, title: "Auto-Pilot", why: `Let the game pick ${G.autos[k]} times` });
   if (!G.right[0] && !G.right[1]) awards.push({ k: -1, title: "Scenic Route", why: "Nobody got one right. Great views, though." });
+  G.right.forEach((v, i) => { if (v === 0 && G.right[1 - i] > 0) awards.push({ k: i, title: "Participation Trophy", why: "Showed up. That counts for something." }); });
   for (const a of awards) {
     const d = document.createElement("div");
     d.className = "award";
@@ -1724,6 +1987,15 @@ $("name2").addEventListener("input", updateRivalry);
 
 $("name1").value = store.get("name1", $("name1").value);
 $("name2").value = store.get("name2", $("name2").value);
+document.querySelectorAll(".earl").forEach((e) => (e.innerHTML = EARL_SVG));
+function setupQuip() {
+  if ($("setup").hidden) return;
+  const q = line("setup");
+  $("setupQuip").textContent = q;
+  talk("setupEarl", q, false);
+}
+setupQuip();
+setInterval(setupQuip, 9000);
 drawSound();
 renderSetup();
 $("startBtn").focus({ preventScroll: true });

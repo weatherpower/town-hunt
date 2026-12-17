@@ -5,7 +5,9 @@ A free couch game for two. Google Street View drops you somewhere real, you look
 **Play:** https://weatherpower.github.io/town-hunt/play.html
 **Landing page:** https://weatherpower.github.io/town-hunt/
 
-![A round of Town Hunt: a Street View road with four answer cards](assets/round.jpg)
+![The Town Hunt setup screen: a marquee sign, Big Earl the host, and buttons for packs and house rules](assets/setup.png)
+
+It plays like a TV game show: buzzer buttons in the remote's colours, a letter board that flips to the answer, and **Big Earl**, the host, who reads out his opinion of your guesses (turn him off under House rules with **Hush**).
 
 ## How to play
 
@@ -17,7 +19,7 @@ A free couch game for two. Google Street View drops you somewhere real, you look
 
 - **Towns:** Red River Country, All Over Oklahoma, Coast to Coast and Around the World.
 - **Railroads:**
-  - *Red River Rails:* Southeast Oklahoma and Arkansas, 73 road crossings on 22 railroads: Kiamichi, CPKC, Union Pacific, BNSF, Texas Oklahoma & Eastern, De Queen & Eastern, Arkansas Southern, Arkansas-Oklahoma, Arkansas & Missouri, Missouri & Northern Arkansas, Arkansas Midland, Little Rock & Western and more. On Hard, the wrong answers are the railroads closest to the right one.
+  - *Red River Rails:* Southeast Oklahoma and Arkansas, 114 road crossings on 21 railroads: Kiamichi, CPKC, Union Pacific, BNSF, Texas Oklahoma & Eastern (with the De Queen & Eastern, which runs as the same railroad), Arkansas Southern, Arkansas-Oklahoma, Arkansas & Missouri, Missouri & Northern Arkansas, Arkansas Midland, Little Rock & Western and more. On Hard, the wrong answers are the railroads closest to the right one.
   - *Class I Mainlines:* BNSF, Union Pacific, CSX, Norfolk Southern, CPKC and CN, at depots and crossings where only that railroad runs.
   - *Short Lines & Scenic Trains:* Kiamichi, Arkansas & Missouri, Durango & Silverton, Cumbres & Toltec, Great Smoky Mountains, Alaska Railroad, Florida East Coast, Wheeling & Lake Erie, the Pikes Peak and Mount Washington cogs, and more.
 
@@ -28,6 +30,7 @@ A free couch game for two. Google Street View drops you somewhere real, you look
   - **Quick draw:** answer right within 10 seconds for +25.
   - **Hot streak:** three right in a row adds +25 a round.
   - **Double down:** once per game each. Twice the points if you're right, minus 100 if you're wrong.
+  - **Train Robbery / Highway Robbery:** surprise rounds where, if only one of you gets it right, you steal 50 points from the other.
   - The final round counts double.
 - **Road Trip:** team up and pick together. Every wrong answer is a flat tire and three flats ends the trip, but every 5 right answers you hit a gas station for a fresh spare (or an extra hint if your tires are full). The game tracks how many you clear and the miles you drive, and keeps your best trip for each pack.
 
@@ -35,13 +38,13 @@ A free couch game for two. Google Street View drops you somewhere real, you look
 
 - **Auto pick** spins a roulette across the answers and locks one in. **Surprise me** does the same for the game settings.
 - **Shot clock** (30s or 60s) auto-picks when time runs out.
-- **Twist rounds** are worth +50: Foggy Morning, Night Drive, Upside Down, Rearview Mirror, Old Postcard, Tunnel Vision and Speed Round (15 seconds a pick).
+- **Twist rounds** are worth +50: Foggy Morning, Night Drive, Upside Down, Rearview Mirror, Old Postcard, Tunnel Vision, Seasick and Speed Round (15 seconds a pick).
 - **50/50 lifeline:** once per game, only when you're picking second.
 - **Hint:** shows the state or country.
   - Head to Head: it halves that round's points.
   - Road Trip: you get 3 per trip.
 - Railroad rounds ring a crossing bell while loading and blow a horn when someone gets it right.
-- End-of-game **awards** and an **all-time head-to-head record**, saved in your browser.
+- End-of-game **awards**, a title for each player (from *Lost Since the Driveway* to *Human GPS*), and an **all-time head-to-head record**, saved in your browser.
 
 ### Controls
 
