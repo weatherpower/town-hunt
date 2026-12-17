@@ -3,246 +3,304 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A free two-player couch game: Google Street View drops you on a real street and you guess the town.">
+<meta name="description" content="A free two-player couch game: Google Street View drops you somewhere real and you guess the town, or whose railroad tracks you're looking at.">
 <title>Town Hunt</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='6' fill='%23f1e6cf' stroke='%231e1b17' stroke-width='6'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia' font-weight='900' font-size='30' fill='%23d93a2b'%3ETH%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Overpass+Mono:wght@600;700&family=Overpass:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&family=Overpass+Mono:wght@700&display=swap">
 <style>
-/* Layout: full-bleed Street View on top, a road-shoulder control strip below; answers are green highway guide signs,
-   Auto pick is a yellow warning sign, awards are brown attraction signs. */
+/* Look: a printed road-atlas game sheet (cream paper, black ink, hard shadows) with a train-station flip board for
+   scores and reveals. Built for a TV across the room first: everything scales with the screen, the answers match the
+   remote's red/green/yellow/blue buttons, and arrow keys move to the nearest button on screen. */
 :root {
-  --asphalt: #111517;
-  --asphalt-2: #1b2125;
-  --asphalt-3: #262e33;
-  --shoulder: #3a444a;
-  --sign: #0b6a3e;
-  --sign-hi: #0f8a51;
-  --sign-dim: #0a3b25;
-  --sign-white: #f4f6f1;
-  --brown: #5b3b22;
-  --lane: #f3c331;          /* player 1 + warning signs */
-  --coral: #ff7357;         /* player 2 */
-  --muted: #9aa7a2;
-  --good: #38d47c;
-  --bad: #ff5d5d;
-  --display: "Overpass", "Highway Gothic", "Arial Narrow", system-ui, sans-serif;
+  --paper: #f1e6cf;
+  --paper-2: #e7d8b8;
+  --paper-3: #d6c296;
+  --ink: #1e1b17;
+  --ink-2: #2d2924;
+  --ink-3: #46403728;
+  --faded: #6d6152;
+  --board: #141311;
+  --tile: #2a2622;
+  --tile-text: #f7f0e1;
+  --red: #d93a2b;
+  --green: #2c9a52;
+  --yellow: #f2b630;
+  --blue: #2b63c6;
+  --p1: #ea5a2c;
+  --p2: #3b82d6;
+  --team: #2f9e5b;
+  --good: #3fbf6c;
+  --bad: #e5483a;
+  --slab: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif;
   --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   --mono: "Overpass Mono", ui-monospace, Consolas, monospace;
-  --s: clamp(14px, 1.15vw + 4px, 30px);    /* TV-scaled base size */
-  --hudw: max(21em, 360px);                 /* also the size of Google's address card we cover */
-  color-scheme: dark;
+  /* One size drives everything: tied to whichever of width/height is tighter, so a 720p or 1080p TV fits one screen. */
+  --s: clamp(14px, min(1.22vw, 2.2vh) + 3px, 46px);
+  --safe-x: max(16px, 3.5vw);                       /* TV overscan margins */
+  --safe-y: max(12px, 3.5vh);
+  --hudw: clamp(360px, 23vw, 540px);                /* also covers Google's address card */
+  --shadow: 0.22em 0.22em 0 var(--ink);
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--asphalt); color: var(--sign-white); font: 400 var(--s)/1.4 var(--body); overflow: hidden; }
+body { background: var(--ink); color: var(--ink); font: 400 var(--s)/1.35 var(--body); overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 0.22em solid var(--lane); outline-offset: 0.12em; }
 [hidden] { display: none !important; }
+/* TV focus: thick, yellow and impossible to miss from the couch */
+:focus { outline: none; }
+:focus-visible { outline: 0.24em solid var(--yellow); outline-offset: 0.14em; }
+.paper { background-color: var(--paper);
+  background-image: radial-gradient(rgba(30, 27, 23, 0.075) 0.09em, transparent 0.11em); background-size: 0.42em 0.42em; }
+kbd { font: 700 0.82em var(--mono); padding: 0.02em 0.32em; border-radius: 0.2em; border: 0.08em solid currentColor; }
 
 /* ---------------------------------------------------------------- setup */
-#setup { height: 100%; overflow-y: auto; padding: 3vh 16px 4vh; display: grid; justify-items: center; align-content: start;
-  background: radial-gradient(120% 70% at 50% -10%, #1f3a2c 0%, transparent 60%), var(--asphalt); }
-.setup-inner { width: min(1500px, 100%); display: grid; gap: 1.1em; }
-.setup-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.1em 3em; align-items: start; }
-@media (max-width: 1000px) { .setup-grid { grid-template-columns: minmax(0, 1fr); } }
-.go { display: flex; align-items: center; gap: 1em 1.2em; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 0.8em; flex-wrap: wrap; }
-.brand .shield { flex: none; width: 3.6em; height: 4em; }
-.brand .shield svg { width: 100%; height: 100%; }
-h1 { font: 900 clamp(2.2em, 4.6vw, 4em)/0.95 var(--display); margin: 0; letter-spacing: -0.01em; text-transform: uppercase; }
-.tag { margin: 0.3em 0 0; color: var(--muted); max-width: 52ch; }
-.section-label { font: 800 0.8em/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6em; }
-.players { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: 1em; }
-.player-field { display: grid; gap: 0.35em; }
-.player-field label { font: 800 0.8em/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
-.player-field input { font: 700 1.3em/1 var(--body); padding: 0.5em 0.7em; border-radius: 0.35em; border: 0.12em solid var(--shoulder);
-  background: var(--asphalt-2); color: var(--sign-white); min-width: 0; width: 100%; }
-.player-field input:focus { border-color: currentColor; outline: none; }
-.player-field input:disabled { opacity: 0.4; }
-.rivalry { margin: 0.7em 0 0; font-weight: 700; color: var(--sign-white); }
-.rivalry b { font-family: var(--mono); }
-.p1 { color: var(--lane); } .p2 { color: var(--coral); }
-.opts { display: flex; flex-wrap: wrap; gap: 1em 1.6em; }
-.opt { display: grid; gap: 0.5em; align-content: start; }
-.opt .section-label { margin: 0; }
-.seg { display: inline-flex; border: 0.12em solid var(--shoulder); border-radius: 0.45em; overflow: hidden; width: max-content; }
-.seg button { border: 0; background: var(--asphalt-2); padding: 0.5em 0.9em; font-weight: 700; }
-.seg button + button { border-left: 0.12em solid var(--shoulder); }
-.seg button[aria-pressed="true"] { background: var(--sign-white); color: var(--asphalt); }
-.seg button:disabled { opacity: 0.35; cursor: default; }
-.mode-note { color: var(--muted); font-size: 0.82em; margin: 0.8em 0 0; max-width: 60ch; }
-.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 1em; }
-.pack { text-align: left; padding: 0.9em 1.1em; border-radius: 0.5em; border: 0.14em solid var(--shoulder); background: var(--asphalt-2); display: grid; gap: 0.25em; transition: background 0.08s; }
-.pack strong { font: 800 1.15em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
-.pack span { color: var(--muted); font-size: 0.85em; }
-.pack[aria-pressed="true"] { background: var(--sign); border-color: var(--sign-white); box-shadow: inset 0 0 0 0.18em var(--sign); }
-.pack[aria-pressed="true"] span { color: #d7efe2; }
-.pack.flash { background: var(--lane); color: var(--asphalt); border-color: var(--lane); }
-.pack.flash span { color: var(--asphalt); }
-.start { flex: none; font: 900 1.4em/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; padding: 0.8em 1.6em;
-  border-radius: 0.4em; border: 0; background: var(--lane); color: var(--asphalt); }
-.start:hover { filter: brightness(1.08); }
-.ghost { flex: none; font: 800 1.15em/1 var(--display); text-transform: uppercase; padding: 0.8em 1.3em; border-radius: 0.4em; border: 0.12em solid var(--shoulder); background: transparent; display: inline-flex; gap: 0.5em; align-items: center; }
-.ghost svg { width: 1.2em; height: 1.2em; }
-.ghost.surprise { border-color: var(--lane); color: var(--lane); }
-.surprise-note { margin: 0; font: 800 1.1em/1.2 var(--display); text-transform: uppercase; color: var(--lane); }
-.how { color: var(--muted); font-size: 0.8em; max-width: 80ch; margin: 0; }
-.credits { color: var(--muted); font-size: 0.72em; margin: 0; }
-.credits a { color: var(--sign-white); }
-kbd { font: 700 0.85em var(--mono); padding: 0.05em 0.35em; border-radius: 0.25em; background: var(--asphalt-3); color: var(--sign-white); }
+#setup { height: 100%; overflow-y: auto; padding: var(--safe-y) var(--safe-x); }
+.sheet { max-width: 112em; margin: 0 auto; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 0.95em; }
+.masthead { display: flex; align-items: flex-end; gap: 0.6em 1.6em; flex-wrap: wrap; border-bottom: 0.18em solid var(--ink); padding-bottom: 0.7em; }
+h1 { font: 400 clamp(2.4em, 4.2em, 9vh)/0.86 var(--slab); margin: 0; letter-spacing: -0.01em; color: var(--ink); }
+h1 .amp { color: var(--red); }
+.stamp { display: inline-block; font: 400 0.8em/1 var(--slab); color: var(--red); border: 0.14em solid var(--red); padding: 0.28em 0.5em 0.22em; transform: rotate(-4deg); border-radius: 0.2em; margin-left: 0.3em; vertical-align: 0.6em; }
+.tag { margin: 0 0 0.2em; max-width: 40ch; font-size: 1.05em; color: var(--ink-2); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1em 2.4em; align-content: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.col { display: grid; gap: 1.1em; align-content: start; }
+.step h2 { font: 400 1.15em/1.1 var(--slab); margin: 0 0 0.5em; display: flex; align-items: center; gap: 0.45em; }
+.step h2 .n { flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 0.75em; }
+.hunts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+.hunt { text-align: left; border: 0.14em solid var(--ink); background: var(--paper); border-radius: 0.35em; padding: 0.7em 0.8em; display: grid; grid-template-columns: auto 1fr; gap: 0.1em 0.7em; align-items: center; box-shadow: var(--shadow); transition: transform 0.1s; }
+.hunt svg { grid-row: span 2; width: 2.6em; height: 2.6em; }
+.hunt b { font: 400 1.25em/1 var(--slab); }
+.hunt span { font-size: 0.8em; color: var(--faded); line-height: 1.2; }
+.hunt[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: 0.22em 0.22em 0 var(--red); }
+.hunt[aria-pressed="true"] span { color: var(--paper-3); }
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+.player-field { display: grid; gap: 0.25em; }
+.player-field label { font-weight: 700; font-size: 0.85em; display: flex; align-items: center; gap: 0.4em; }
+.player-field label::before { content: ""; width: 0.75em; height: 0.75em; border-radius: 50%; background: currentColor; }
+.player-field.p1 label { color: var(--p1); } .player-field.p2 label { color: var(--p2); }
+.player-field input { font: 700 1.2em/1 var(--body); padding: 0.45em 0.6em; border-radius: 0.25em; border: 0.14em solid var(--ink); background: #fbf6ea; color: var(--ink); min-width: 0; width: 100%; }
+.player-field input:focus-visible, .player-field input:focus { outline: 0.2em solid var(--yellow); outline-offset: 0.1em; }
+.player-field input:disabled { opacity: 0.35; }
+.rivalry { margin: 0.6em 0 0; font-weight: 700; }
+.packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75em; }
+/* ticket stub */
+.pack { position: relative; text-align: left; padding: 0.6em 0.9em 0.6em 1.3em; border: 0.14em solid var(--ink); border-radius: 0.3em; background: #fbf6ea; display: grid; gap: 0.12em; box-shadow: var(--shadow); }
+.pack::before { content: ""; position: absolute; left: 0.45em; top: 0.35em; bottom: 0.35em; border-left: 0.12em dashed var(--ink); opacity: 0.45; }
+.pack strong { font: 400 1.08em/1.1 var(--slab); }
+.pack span { color: var(--faded); font-size: 0.8em; line-height: 1.25; }
+.pack .count { font-weight: 700; color: var(--ink-2); }
+.pack[aria-pressed="true"] { background: var(--yellow); }
+.pack[aria-pressed="true"] span { color: var(--ink-2); }
+.pack.flash { background: var(--red); color: var(--paper); }
+.pack.flash span { color: var(--paper); }
+.rules { display: grid; grid-template-columns: auto auto auto auto; gap: 0.55em 0.8em; align-items: center; justify-content: start; }
+@media (max-width: 700px) { .rules { grid-template-columns: auto 1fr; } }
+.rules > span { font-weight: 700; }
+.seg { display: inline-flex; flex-wrap: nowrap; gap: 0.35em; }
+.seg button { white-space: nowrap; border: 0.13em solid var(--ink); background: #fbf6ea; padding: 0.32em 0.75em; font-weight: 700; border-radius: 0.25em; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: 0.3; cursor: default; }
+.mode-note { font-size: 0.82em; margin: 0.6em 0 0; max-width: 62ch; color: var(--ink-2); }
+.go { display: flex; align-items: center; gap: 0.8em 1.2em; flex-wrap: wrap; border-top: 0.18em solid var(--ink); padding-top: 0.8em; }
+.start { flex: none; font: 400 1.45em/1 var(--slab); padding: 0.55em 1.2em 0.5em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: var(--red); color: var(--paper); box-shadow: var(--shadow); }
+.start:active { transform: translate(0.1em, 0.1em); box-shadow: 0.12em 0.12em 0 var(--ink); }
+.ghost { flex: none; font: 700 1.05em/1 var(--body); padding: 0.75em 1em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: #fbf6ea; display: inline-flex; gap: 0.45em; align-items: center; box-shadow: var(--shadow); }
+.ghost svg { width: 1.25em; height: 1.25em; }
+.surprise-note { margin: 0; font: 400 1.05em/1.2 var(--slab); color: var(--red); }
+.how { margin: 0 0 0 auto; font-size: 0.78em; color: var(--ink-2); max-width: 46ch; }
+.credits { font-size: 0.68em; color: var(--faded); margin: 0.5em 0 0; }
+.credits a { color: inherit; }
 
 /* ---------------------------------------------------------------- game */
-#game { height: 100%; display: grid; grid-template-rows: 1fr auto; }
+#game { height: 100%; display: grid; grid-template-rows: 1fr auto; background: var(--ink); }
 .view { position: relative; min-height: 0; background: #000; overflow: hidden; }
 #sv { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transition: filter 0.6s; }
-/* twists */
 #sv.twist-fog { animation: fog 20s linear forwards; }
 @keyframes fog { from { filter: blur(26px) brightness(1.2) saturate(0.6); } to { filter: blur(0) brightness(1) saturate(1); } }
 #sv.twist-night { filter: brightness(0.28) contrast(1.25) saturate(0.45) hue-rotate(190deg); }
 #sv.twist-flip { transform: rotate(180deg); }
+#sv.twist-mirror { transform: scaleX(-1); }
 #sv.twist-gray { filter: grayscale(1) sepia(0.4) contrast(1.05); }
 #sv.twist-tunnel { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); mask-image: radial-gradient(circle at 50% 50%, #000 0 15%, transparent 22%); }
 
-/* HUD sits exactly over Street View's address card so the town name never shows. */
-.hud { position: absolute; left: 0; top: 0; width: var(--hudw); min-height: 100px; padding: 0.7em 0.9em 0.8em; z-index: 3;
-  background: var(--asphalt); border-bottom-right-radius: 0.6em; display: grid; gap: 0.45em; align-content: start; }
-.cover-br { position: absolute; right: 0; bottom: 0; width: var(--hudw); min-height: 100px; z-index: 3; background: var(--asphalt); border-top-left-radius: 0.6em;
-  display: grid; place-items: center; font: 900 1em/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
-.round-label { font: 900 1.05em/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
-.round-label b { font-family: var(--mono); }
-.pack-label { color: var(--muted); font-size: 0.75em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6em; font-weight: 700; }
-.score .num { font: 700 1.25em/1 var(--mono); font-variant-numeric: tabular-nums; }
-.score .who { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+/* Flip-board scoreboard: sits exactly over Street View's address card so the answer never shows. */
+.hud { position: absolute; left: 0; top: 0; width: var(--hudw); min-height: 110px; padding: 0.6em 0.8em 0.7em; z-index: 3; color: var(--tile-text);
+  background: var(--board); border-bottom-right-radius: 0.4em; border: solid var(--ink); border-width: 0 0.12em 0.12em 0; display: grid; gap: 0.4em; align-content: start; }
+.cover { position: absolute; width: var(--hudw); min-height: 110px; z-index: 3; background: var(--board); display: grid; place-items: center;
+  font: 400 0.9em/1 var(--slab); color: var(--paper-3); }
+.cover.br { right: 0; bottom: 0; border-top-left-radius: 0.4em; }
+.cover.tr { right: 0; top: 0; border-bottom-left-radius: 0.4em; }
+.hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8em; }
+.round-label { font: 400 0.95em/1 var(--slab); white-space: nowrap; }
+.pack-label { color: #a89c88; font-size: 0.7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5em; font-weight: 700; }
+.score .who { display: flex; align-items: center; gap: 0.4em; min-width: 0; }
 .score .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.score.team { color: var(--sign-white); }
+.score.p1 .who { color: var(--p1); } .score.p2 .who { color: #69a7f0; } .score.team .who { color: #8fe0ad; }
 .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; flex: none; }
-.lock, .hot { flex: none; font: 800 0.62em/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3em 0.45em; border-radius: 0.25em; }
-.lock { background: var(--asphalt-3); color: var(--sign-white); }
-.hot { background: var(--bad); color: var(--sign-white); animation: glow 1.2s ease-in-out infinite alternate; }
+.chip-s { flex: none; font: 700 0.58em/1 var(--body); padding: 0.3em 0.45em; border-radius: 0.2em; background: var(--tile-text); color: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
+.chip-s.hot { background: var(--red); color: #fff; animation: glow 1s ease-in-out infinite alternate; }
 @keyframes glow { to { background: #ff9a3d; } }
-.tires { display: inline-flex; gap: 0.3em; }
-.tire { width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.24em solid var(--sign-white); background: var(--asphalt-3); }
-.tire.flat { opacity: 0.2; transform: scaleY(0.6); }
-.loading { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.2em; background: var(--asphalt); text-align: center; padding: 0 16px; }
-.loading p { margin: 0; font: 800 1.4em/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
-.road { width: min(60vw, 520px); height: 0.5em; background: repeating-linear-gradient(90deg, var(--lane) 0 2.2em, transparent 2.2em 4em); background-size: 4em 100%; animation: drive 0.6s linear infinite; border-radius: 0.2em; }
-@keyframes drive { to { background-position: -4em 0; } }
-.loading small { color: var(--muted); max-width: 40ch; }
-.banner-wrap { position: absolute; z-index: 4; top: 1em; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); display: flex; justify-content: center; pointer-events: none; }
-.banner { background: var(--lane); color: var(--asphalt); font: 900 1em/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.04em; padding: 0.55em 1.1em;
-  border-radius: 0.4em; box-shadow: 0 0.3em 1.2em rgba(0, 0, 0, 0.45); text-align: center; animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); max-width: 100%; }
-.banner small { display: block; font: 700 0.72em/1.25 var(--body); text-transform: none; letter-spacing: 0; }
-.banner.final { background: var(--coral); }
-@keyframes pop { from { transform: scale(0.5); opacity: 0; } }
+/* split-flap tiles */
+.flaps { display: inline-flex; gap: 0.08em; }
+.fl { display: inline-grid; place-items: center; min-width: 0.78em; height: 1.22em; padding: 0 0.06em; border-radius: 0.12em; font: 700 1em/1 var(--mono); color: var(--tile-text);
+  background: linear-gradient(180deg, #34302b 0 49%, #0d0c0b 49% 51%, #2a2622 51% 100%); box-shadow: inset 0 -0.06em 0 #0008; }
+.fl.sp { background: transparent; box-shadow: none; min-width: 0.4em; }
+.score .flaps { font-size: 1.15em; }
+.tires { display: inline-flex; gap: 0.25em; }
+.tire { width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.24em solid var(--tile-text); background: #444; }
+.tire.flat { opacity: 0.2; transform: scaleY(0.55); }
 
-.strip { background: var(--asphalt-2); border-top: 0.25em solid var(--lane); padding: 0.75em 16px 0.9em; display: grid; gap: 0.65em; transition: border-color 0.2s; }
-.strip.turn-2 { border-top-color: var(--coral); }
-.strip.team { border-top-color: var(--good); }
-.prompt { display: flex; justify-content: space-between; align-items: center; gap: 0.6em 1em; flex-wrap: wrap; }
-.prompt-left { display: flex; align-items: center; gap: 0.6em 1.2em; flex-wrap: wrap; min-width: 0; }
-.prompt h2 { margin: 0; font: 900 1.45em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.01em; }
-.prompt h2 .name { color: var(--lane); }
-.strip.turn-2 .prompt h2 .name { color: var(--coral); }
-.strip.team .prompt h2 .name { color: var(--good); }
-.clock { display: flex; align-items: center; gap: 0.5em; }
-.clock-num { font: 700 1.3em/1 var(--mono); min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
-.clock-track { width: 8em; height: 0.5em; background: var(--asphalt-3); border-radius: 0.25em; overflow: hidden; }
-.clock-track i { display: block; height: 100%; background: var(--lane); transform-origin: left; transition: transform 1s linear; }
-.clock.low .clock-num { color: var(--bad); }
-.clock.low .clock-track i { background: var(--bad); }
-.tools { display: flex; gap: 0.5em; flex-wrap: wrap; }
-.tool { border: 0.1em solid var(--shoulder); background: var(--asphalt-3); padding: 0.45em 0.75em; border-radius: 0.4em; font-weight: 700; font-size: 0.85em; display: inline-flex; gap: 0.4em; align-items: center; }
-.tool.icon { padding: 0.45em 0.55em; }
-.tool:hover:not(:disabled) { border-color: var(--muted); }
-.tool:disabled { opacity: 0.4; cursor: default; }
+.loading { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.1em; text-align: center; padding: 0 var(--safe-x); }
+.loading p { margin: 0; font: 400 1.5em/1.2 var(--slab); }
+.loading small { max-width: 42ch; color: var(--ink-2); }
+.road { width: min(60vw, 14em); height: 0.45em; background: repeating-linear-gradient(90deg, var(--ink) 0 1.6em, transparent 1.6em 3em); background-size: 3em 100%; animation: drive 0.55s linear infinite; }
+@keyframes drive { to { background-position: -3em 0; } }
+/* railroad crossing signal for railroad rounds */
+.xing { display: none; position: relative; width: 6em; height: 4.6em; }
+.loading.rail .xing { display: block; } .loading.rail .road { display: none; }
+.xing::before { content: ""; position: absolute; left: 50%; top: 0; width: 4.6em; height: 0.7em; background: #fbf6ea; border: 0.12em solid var(--ink); transform: translateX(-50%) rotate(30deg); }
+.xing::after { content: ""; position: absolute; left: 50%; top: 0; width: 4.6em; height: 0.7em; background: #fbf6ea; border: 0.12em solid var(--ink); transform: translateX(-50%) rotate(-30deg); }
+.xing i { position: absolute; bottom: 0; width: 1.8em; height: 1.8em; border-radius: 50%; border: 0.2em solid var(--ink); background: #4a1a14; }
+.xing i:first-child { left: 0.3em; animation: blinkA 0.9s steps(1) infinite; } .xing i:last-child { right: 0.3em; animation: blinkB 0.9s steps(1) infinite; }
+@keyframes blinkA { 0% { background: #ff3b24; box-shadow: 0 0 1em #ff3b24; } 50% { background: #4a1a14; box-shadow: none; } }
+@keyframes blinkB { 0% { background: #4a1a14; box-shadow: none; } 50% { background: #ff3b24; box-shadow: 0 0 1em #ff3b24; } }
+
+.banner-wrap { position: absolute; z-index: 4; top: 0.8em; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); display: flex; justify-content: center; pointer-events: none; }
+.view.mirror .banner-wrap { right: calc(var(--hudw) + 1em); }
+.banner { background: var(--yellow); color: var(--ink); font: 400 1.05em/1.15 var(--slab); padding: 0.5em 1em; border: 0.13em solid var(--ink); border-radius: 0.3em;
+  box-shadow: var(--shadow); text-align: center; animation: pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); max-width: 100%; }
+.banner small { display: block; font: 700 0.7em/1.25 var(--body); }
+.banner.final { background: var(--red); color: var(--paper); }
+.banner.gas { background: var(--green); color: #fff; }
+@keyframes pop { from { transform: scale(0.5) rotate(-3deg); opacity: 0; } }
+
+/* the dashboard under the picture */
+.strip { background: var(--ink); color: var(--paper); border-top: 0.3em solid var(--p1); padding: 0.6em var(--safe-x) max(0.7em, 2.4vh); display: grid; gap: 0.55em; transition: border-color 0.2s; }
+.strip.turn-2 { border-top-color: var(--p2); }
+.strip.team { border-top-color: var(--team); }
+.prompt { display: flex; justify-content: space-between; align-items: center; gap: 0.5em 1em; flex-wrap: wrap; }
+.prompt-left { display: flex; align-items: center; gap: 0.5em 1em; flex-wrap: wrap; min-width: 0; }
+.prompt h2 { margin: 0; font: 400 1.4em/1.1 var(--slab); }
+.prompt h2 .name { color: var(--p1); }
+.strip.turn-2 .prompt h2 .name { color: #69a7f0; }
+.strip.team .prompt h2 .name { color: #8fe0ad; }
+.clock, .quick { display: flex; align-items: center; gap: 0.45em; }
+.clock-num { font: 700 1.25em/1 var(--mono); min-width: 1.5em; text-align: right; }
+.track { width: 7em; height: 0.45em; background: var(--ink-2); border-radius: 0.2em; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--yellow); transform-origin: left; transition: transform 1s linear; }
+.clock.low .clock-num { color: var(--bad); } .clock.low .track i { background: var(--bad); }
+.quick { font-weight: 700; color: var(--yellow); font-size: 0.85em; }
+.quick .track { width: 5em; }
+.quick .track i { transition: transform 10s linear; }
+.tools { display: flex; gap: 0.45em; flex-wrap: wrap; }
+.tool { border: 0.1em solid #5b544a; background: var(--ink-2); color: var(--paper); padding: 0.4em 0.7em; border-radius: 0.3em; font-weight: 700; font-size: 0.82em; display: inline-flex; gap: 0.4em; align-items: center; }
+.tool.icon { padding: 0.4em 0.5em; }
+.tool:disabled { opacity: 0.35; cursor: default; }
 .tool svg { width: 1.15em; height: 1.15em; }
-.tool.life { border-color: var(--coral); color: var(--coral); }
-.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(6.5em, 0.55fr); gap: 0.8em; }
+.tool.life { border-color: var(--p2); }
+.tool.dd { border-color: var(--yellow); color: var(--yellow); }
+.tool.dd.on { background: var(--yellow); color: var(--ink); }
+.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(5.5em, 0.5fr); gap: 0.75em; }
 @media (max-width: 760px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .autobtn { grid-column: 1 / -1; } }
-/* green guide sign: white inner border, reflective white letters */
-.signbtn { position: relative; border: 0; border-radius: 0.55em; background: var(--sign); padding: 0.75em 0.8em 0.7em; text-align: left;
-  box-shadow: inset 0 0 0 0.2em var(--sign), inset 0 0 0 0.32em var(--sign-white), 0 0.25em 0 #062c1a; display: grid; gap: 0.15em; min-width: 0; align-content: start;
-  transition: transform 0.12s, background 0.12s; }
-.signbtn:hover:not(:disabled), .signbtn:focus-visible { background: var(--sign-hi); box-shadow: inset 0 0 0 0.2em var(--sign-hi), inset 0 0 0 0.32em var(--sign-white), 0 0.25em 0 #062c1a; transform: translateY(-0.1em); }
-.signbtn:focus-visible { outline-offset: 0.2em; }
-.signbtn .key { position: absolute; right: 0.65em; top: 0.55em; font: 700 0.7em/1 var(--mono); opacity: 0.7; }
-.signbtn .town { font: 800 1.45em/1.05 var(--display); overflow-wrap: anywhere; padding-right: 1em; }
-.signbtn .state { font: 700 0.8em/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
-.signbtn:disabled { cursor: default; }
-.signbtn.spin, .signbtn.spin:disabled { background: var(--lane); color: var(--asphalt); box-shadow: inset 0 0 0 0.2em var(--lane), inset 0 0 0 0.32em var(--asphalt), 0 0.25em 0 #6b5310; transform: translateY(-0.15em); transition: none; }
-.signbtn.right { background: var(--sign-hi); box-shadow: inset 0 0 0 0.2em var(--sign-hi), inset 0 0 0 0.32em var(--sign-white), 0 0 0 0.2em var(--good); }
-.signbtn.dim, .signbtn.gone { background: var(--sign-dim); box-shadow: inset 0 0 0 0.2em var(--sign-dim), inset 0 0 0 0.32em rgba(244, 246, 241, 0.3); }
-.signbtn.dim .town, .signbtn.dim .state, .signbtn.dim .key, .signbtn.gone .state, .signbtn.gone .key { opacity: 0.4; }
-.signbtn.gone .town { opacity: 0.3; text-decoration: line-through; text-decoration-thickness: 0.12em; }
-.autobtn { border: 0; border-radius: 0.55em; background: var(--lane); color: var(--asphalt); min-width: 0;
-  box-shadow: inset 0 0 0 0.2em var(--lane), inset 0 0 0 0.32em var(--asphalt), 0 0.25em 0 #6b5310;
-  display: grid; place-items: center; align-content: center; gap: 0.25em; padding: 0.6em 0.5em; font: 900 1em/1.05 var(--display); text-transform: uppercase; text-align: center; }
-.autobtn svg { width: 1.7em; height: 1.7em; }
-.autobtn small { font: 700 0.65em/1 var(--mono); opacity: 0.7; }
-.autobtn:hover:not(:disabled) { filter: brightness(1.08); }
+/* answer card: luggage tag with the remote button's colour */
+.ans { position: relative; border: 0.14em solid var(--ink); border-radius: 0.35em; background: var(--paper); color: var(--ink); padding: 0.55em 0.7em 0.55em 0.6em; text-align: left;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1em 0.6em; align-items: center; min-width: 0; box-shadow: 0.2em 0.2em 0 #00000088;
+  transition: transform 0.12s, box-shadow 0.12s; }
+.ans .btn { grid-row: span 2; width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; font: 700 0.95em/1 var(--mono); color: #fff; border: 0.12em solid var(--ink); }
+.ans[data-c="0"] .btn { background: var(--red); } .ans[data-c="1"] .btn { background: var(--green); }
+.ans[data-c="2"] .btn { background: var(--yellow); color: var(--ink); } .ans[data-c="3"] .btn { background: var(--blue); }
+.ans .title { font: 400 1.3em/1.05 var(--slab); overflow-wrap: anywhere; }
+.ans .sub { font-weight: 700; font-size: 0.75em; color: var(--faded); }
+.ans .picks { grid-column: 1 / -1; display: flex; gap: 0.3em; flex-wrap: wrap; }
+.ans .picks:empty { display: none; }
+.ans:focus-visible, .ans:hover:not(:disabled) { transform: translateY(-0.18em) scale(1.03); box-shadow: 0.25em 0.35em 0 #000; }
+.ans:focus-visible { outline: 0.26em solid var(--yellow); outline-offset: 0.12em; }
+.ans:disabled { cursor: default; }
+.ans.spin, .ans.spin:disabled { background: var(--yellow); transform: translateY(-0.18em) scale(1.03); transition: none; }
+.ans.right { background: #dff3e3; box-shadow: 0 0 0 0.22em var(--good), 0.2em 0.2em 0 #000; }
+.ans.right::after { content: "✓"; position: absolute; right: 0.3em; bottom: 0.05em; font: 400 1.6em/1 var(--slab); color: var(--green); transform: rotate(8deg); }
+.ans.dim, .ans.gone { background: #8d8473; }
+.ans.dim .title, .ans.dim .sub, .ans.dim .btn, .ans.gone .btn, .ans.gone .sub { opacity: 0.45; }
+.ans.gone .title { opacity: 0.4; text-decoration: line-through; text-decoration-thickness: 0.12em; }
+.autobtn { border: 0.14em solid var(--ink); border-radius: 0.35em; background: var(--ink-2); color: var(--yellow); min-width: 0; outline-color: var(--yellow);
+  display: grid; place-items: center; align-content: center; gap: 0.2em; padding: 0.5em 0.4em; font: 400 0.95em/1.05 var(--slab); text-align: center; border-color: var(--yellow); }
+.autobtn svg { width: 1.6em; height: 1.6em; }
+.autobtn small { font: 700 0.62em/1 var(--mono); opacity: 0.7; }
 .autobtn:disabled { opacity: 0.3; cursor: default; }
-.picks { display: flex; gap: 0.35em; flex-wrap: wrap; margin-top: 0.35em; }
-.chip { font: 800 0.65em/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35em 0.5em; border-radius: 0.25em; color: var(--asphalt); }
-.chip.p1 { background: var(--lane); } .chip.p2 { background: var(--coral); } .chip.team { background: var(--good); }
-.hint-line { color: var(--muted); font-size: 0.78em; margin: 0; min-height: 1.4em; }
-.hint-line.alert { color: var(--lane); font-weight: 700; }
+.chip { font: 700 0.62em/1 var(--body); padding: 0.32em 0.48em; border-radius: 0.2em; color: #fff; text-transform: uppercase; letter-spacing: 0.03em; }
+.chip.p1 { background: var(--p1); } .chip.p2 { background: var(--p2); } .chip.team { background: var(--team); }
+.hint-line { font-size: 0.78em; margin: 0; min-height: 1.4em; color: #b6aa95; }
+.hint-line.alert { color: var(--yellow); font-weight: 700; }
 
-/* reveal card */
-.reveal { position: absolute; z-index: 5; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); top: 1em; max-width: 60em; max-height: calc(100% - 2em); overflow-y: auto;
-  background: var(--asphalt); border-radius: 0.7em; padding: 1.1em; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.1em; border: 0.12em solid var(--shoulder);
+/* reveal */
+.reveal { position: absolute; z-index: 5; left: calc(var(--hudw) + 1em); right: max(4.5em, 70px); top: 0.8em; max-width: 62em; max-height: calc(100% - 1.6em); overflow-y: auto;
+  border: 0.14em solid var(--ink); border-radius: 0.4em; padding: 0.9em; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9em; box-shadow: 0.3em 0.3em 0 #000a;
   animation: pop 0.35s ease-out; }
-.reveal-info { display: grid; gap: 0.75em; align-content: start; min-width: 0; }
-@media (max-width: 1000px) { .reveal { grid-template-columns: minmax(0, 1fr); left: 16px; right: 16px; } .minimap { min-height: 10em; } }
-.reveal .big { background: var(--sign); border-radius: 0.5em; padding: 0.6em 0.9em; box-shadow: inset 0 0 0 0.2em var(--sign), inset 0 0 0 0.32em var(--sign-white); }
-.reveal .big small { display: block; font: 800 0.75em/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; margin-bottom: 0.25em; }
-.reveal .big strong { font: 900 1.8em/1.05 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
-.reveal .addr { margin: 0; color: var(--muted); font-size: 0.85em; }
-.results { display: grid; gap: 0.45em; }
-.result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6em; align-items: center; font-weight: 700; }
-.result .mark { font: 900 1.1em/1 var(--display); width: 1.4em; height: 1.4em; border-radius: 50%; display: grid; place-items: center; color: var(--asphalt); }
-.result .mark.ok { background: var(--good); } .result .mark.no { background: var(--bad); }
+.reveal-info { display: grid; gap: 0.6em; align-content: start; min-width: 0; }
+@media (max-width: 1000px) { .reveal { grid-template-columns: minmax(0, 1fr); left: 12px; right: 12px; } .minimap { min-height: 9em; } }
+.board { background: var(--board); color: var(--tile-text); border-radius: 0.3em; padding: 0.55em 0.7em 0.7em; }
+.board small { display: block; font: 700 0.72em/1 var(--body); text-transform: uppercase; letter-spacing: 0.12em; color: var(--yellow); margin-bottom: 0.45em; }
+.board .flapline { display: flex; flex-wrap: wrap; gap: 0.25em 0.45em; font-size: var(--fz, 1.7em); }
+.board .meta { margin-top: 0.5em; font-size: 0.8em; color: #cfc4af; }
+.rr-stripe { height: 0.35em; border-radius: 0.1em; margin-top: 0.55em; }
+.addr { margin: 0; font-size: 0.82em; color: var(--ink-2); }
+.results { display: grid; gap: 0.4em; }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55em; align-items: center; font-weight: 700; }
+.result .mark { font: 400 1em/1 var(--slab); width: 1.45em; height: 1.45em; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 0.1em solid var(--ink); }
+.result .mark.ok { background: var(--green); } .result .mark.no { background: var(--red); }
 .result .pts { font: 700 1em/1 var(--mono); text-align: right; }
-.result .pts small { display: block; font: 700 0.65em/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.05em; color: var(--lane); }
-.result .said { color: var(--muted); font-weight: 400; font-size: 0.85em; }
-.result.team .who { color: var(--good); }
+.result .pts small { display: block; font: 700 0.62em/1.35 var(--body); text-transform: uppercase; color: var(--red); }
+.result .said { color: var(--faded); font-weight: 400; font-size: 0.85em; }
+.result.p1 .who { color: var(--p1); } .result.p2 .who { color: var(--p2); } .result.team .who { color: var(--team); }
 .trip-note { margin: 0; font-weight: 700; }
-.trip-note.flat { color: var(--bad); } .trip-note.ok { color: var(--good); }
-.minimap { width: 100%; height: 100%; min-height: 12em; max-width: 100%; border: 0; border-radius: 0.4em; background: var(--asphalt-3); }
-.next { font: 900 1.15em/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; padding: 0.75em 1.2em; border-radius: 0.4em; border: 0; background: var(--lane); color: var(--asphalt); justify-self: start; }
+.trip-note.flat { color: var(--red); } .trip-note.ok { color: var(--green); }
+.minimap { width: 100%; height: 100%; min-height: 11em; border: 0.12em solid var(--ink); border-radius: 0.3em; background: var(--paper-2); }
+.next { font: 400 1.15em/1 var(--slab); padding: 0.55em 1.1em 0.5em; border-radius: 0.3em; border: 0.14em solid var(--ink); background: var(--red); color: var(--paper); justify-self: start; box-shadow: var(--shadow); }
+
+/* pause (Back / Esc) */
+.pause { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #0009; }
+.pause-card { border: 0.16em solid var(--ink); border-radius: 0.4em; padding: 1.3em 1.6em; display: grid; gap: 0.8em; min-width: 16em; box-shadow: 0.35em 0.35em 0 #000; text-align: center; }
+.pause-card h2 { margin: 0; font: 400 2em/1 var(--slab); }
+.pause-card p { margin: 0; color: var(--ink-2); font-size: 0.85em; }
+.pause-card .start, .pause-card .ghost { justify-content: center; }
 
 /* ---------------------------------------------------------------- end */
-#end { height: 100%; overflow-y: auto; padding: 5vh 16px; display: grid; justify-items: center; align-content: start; background: radial-gradient(120% 70% at 50% -10%, #3a321a 0%, transparent 60%), var(--asphalt); }
-.end-inner { width: min(1100px, 100%); display: grid; gap: 1.3em; }
-.winner { font: 900 clamp(2.2em, 6vw, 5em)/0.95 var(--display); text-transform: uppercase; margin: 0; text-wrap: balance; }
-.finals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 1em; }
-.final { background: var(--asphalt-2); border-radius: 0.5em; padding: 1em 1.2em; border-top: 0.3em solid currentColor; }
-.final.team { color: var(--good); }
-.final b { display: block; font: 700 2.6em/1 var(--mono); color: var(--sign-white); margin-top: 0.15em; }
-.final .said { color: var(--muted); }
-.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 1em; }
-/* brown attraction sign */
-.award { background: var(--brown); border-radius: 0.5em; padding: 0.85em 1.05em; box-shadow: inset 0 0 0 0.2em var(--brown), inset 0 0 0 0.32em var(--sign-white); display: grid; gap: 0.25em; }
-.award strong { font: 900 1.25em/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+#end { height: 100%; overflow-y: auto; padding: var(--safe-y) var(--safe-x); }
+.end-inner { max-width: 70em; margin: 0 auto; display: grid; gap: 1.1em; }
+.end-pack { margin: 0; font-weight: 700; color: var(--faded); }
+.winner { font: 400 clamp(2em, 3.4em, 9vh)/0.95 var(--slab); margin: 0; text-wrap: balance; }
+.finals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 0.8em; }
+.final { background: var(--board); color: var(--tile-text); border-radius: 0.35em; padding: 0.7em 0.9em; border-top: 0.35em solid var(--team); }
+.final.p1 { border-top-color: var(--p1); } .final.p2 { border-top-color: var(--p2); }
+.final .flaps { font-size: 2.2em; margin: 0.15em 0; }
+.final .said { color: #b6aa95; display: block; font-size: 0.85em; }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); gap: 1em; }
+/* postage-stamp awards */
+.award { background: #fbf6ea; border: 0.14em dashed var(--ink); outline: 0.35em solid #fbf6ea; padding: 0.7em 0.9em; display: grid; gap: 0.2em; transform: rotate(-1.2deg); }
+.award:nth-child(2n) { transform: rotate(1deg); }
+.award strong { font: 400 1.2em/1.1 var(--slab); color: var(--red); }
 .award .who { font-weight: 700; }
-.award .why { font-size: 0.85em; color: #f0dcc8; }
+.award .why { font-size: 0.85em; color: var(--ink-2); }
+.award .who.p1 { color: var(--p1); } .award .who.p2 { color: var(--p2); }
 .rival-line { margin: 0; font-weight: 700; }
-.record { justify-self: start; background: var(--lane); color: var(--asphalt); font: 900 1em/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5em 0.8em; border-radius: 0.3em; }
+.record { justify-self: start; font: 400 1.1em/1 var(--slab); color: var(--red); border: 0.14em solid var(--red); padding: 0.3em 0.6em; transform: rotate(-3deg); }
 .log { overflow-x: auto; }
-.log table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-.log th, .log td { text-align: left; padding: 0.5em 0.6em; border-bottom: 0.06em solid var(--asphalt-3); white-space: nowrap; }
-.log th { font: 800 0.8em/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.log td.ok { color: var(--good); } .log td.no { color: var(--bad); }
-.log .tag2 { color: var(--lane); font-size: 0.85em; }
+.log table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+.log th, .log td { text-align: left; padding: 0.4em 0.55em; border-bottom: 0.08em dashed #1e1b1755; white-space: nowrap; }
+.log th { font-weight: 700; color: var(--faded); }
+.log td.ok { color: var(--green); font-weight: 700; } .log td.no { color: var(--red); }
+.log .tag2 { color: var(--faded); font-size: 0.85em; }
 .end-actions { display: flex; gap: 1em; flex-wrap: wrap; }
 
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
 @media (prefers-reduced-motion: reduce) {
-  .road, .hot { animation: none; }
-  .signbtn, #sv { transition: none; }
+  .road, .chip-s.hot, .xing i { animation: none; }
+  .ans, #sv { transition: none; }
   .banner, .reveal { animation: none; }
 }
 </style>
@@ -250,56 +308,65 @@ kbd { font: 700 0.85em var(--mono); padding: 0.05em 0.35em; border-radius: 0.25e
 <body>
 
 <!-- ============================================================ SETUP -->
-<section id="setup" aria-labelledby="title">
-  <div class="setup-inner">
-    <div class="brand">
-      <div class="shield" aria-hidden="true">
-        <svg viewBox="0 0 72 80"><path d="M0 8 Q 0 0 8 0 H 64 Q 72 0 72 8 V 44 Q 72 70 36 80 Q 0 70 0 44 Z" fill="#1d4e9a"/><path d="M0 8 Q 0 0 8 0 H 64 Q 72 0 72 8 V 20 H0 Z" fill="#c8102e"/><path d="M4 22 H68" stroke="#f4f6f1" stroke-width="3"/><text x="36" y="56" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="900" font-size="28" fill="#f4f6f1">TH</text></svg>
-      </div>
-      <div>
-        <h1 id="title">Town Hunt</h1>
-        <p class="tag">Google Street View drops you on a real street. Look around, read the signs, and guess the town.</p>
-      </div>
-    </div>
+<section id="setup" class="paper" aria-labelledby="title">
+  <div class="sheet">
+    <header class="masthead">
+      <h1 id="title">Town Hunt</h1>
+      <p class="tag">Street View drops you somewhere real. Look around, read the signs, and call it before your rival does.</p>
+    </header>
 
-    <div class="setup-grid">
-      <div>
-        <p class="section-label">Players</p>
-        <div class="players">
-          <div class="player-field p1"><label for="name1" id="name1Label">Player 1</label><input id="name1" maxlength="16" placeholder="Player 1" autocomplete="off"></div>
-          <div class="player-field p2"><label for="name2" id="name2Label">Player 2</label><input id="name2" maxlength="16" placeholder="Player 2" autocomplete="off"></div>
+    <div class="cols">
+      <div class="col">
+        <div class="step">
+          <h2><span class="n">1</span>What are we hunting?</h2>
+          <div class="hunts" id="hunt" role="group" aria-label="What to guess">
+            <button type="button" class="hunt" data-v="towns">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="26" rx="3" fill="currentColor"/><rect x="7" y="9" width="34" height="20" rx="2" fill="none" stroke="var(--yellow)" stroke-width="2"/><path d="M14 19h20M28 14l6 5-6 5" fill="none" stroke="var(--yellow)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 32v12M32 32v12" stroke="currentColor" stroke-width="3"/></svg>
+              <b>Towns</b><span>Which town is this street in?</span>
+            </button>
+            <button type="button" class="hunt" data-v="rail">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h22a8 8 0 0 1 8 8v16H6V12a4 4 0 0 1 4-4Z" fill="currentColor"/><rect x="10" y="12" width="9" height="8" rx="1" fill="var(--yellow)"/><rect x="23" y="12" width="12" height="8" rx="1" fill="var(--yellow)"/><circle cx="14" cy="36" r="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="36" r="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 43h44" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="26" r="2" fill="var(--red)"/></svg>
+              <b>Railroads</b><span>Whose tracks are these?</span>
+            </button>
+          </div>
         </div>
-        <p class="rivalry" id="rivalry"></p>
-      </div>
-      <div>
-        <div class="opts">
-          <div class="opt"><p class="section-label">Game</p>
-            <div class="seg" id="mode" role="group" aria-label="Game mode"><button type="button" data-v="duel">Head to Head</button><button type="button" data-v="trip">Road Trip</button></div></div>
-          <div class="opt"><p class="section-label">Rounds</p>
-            <div class="seg" id="rounds" role="group" aria-label="Rounds"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button></div></div>
-          <div class="opt"><p class="section-label">Choices</p>
-            <div class="seg" id="difficulty" role="group" aria-label="Difficulty"><button type="button" data-v="easy">Easy</button><button type="button" data-v="hard">Hard</button></div></div>
-          <div class="opt"><p class="section-label">Shot clock</p>
-            <div class="seg" id="clockOpt" role="group" aria-label="Shot clock"><button type="button" data-v="0">Off</button><button type="button" data-v="30">30s</button><button type="button" data-v="60">60s</button></div></div>
-          <div class="opt"><p class="section-label">Twist rounds</p>
-            <div class="seg" id="twists" role="group" aria-label="Twist rounds"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div></div>
+        <div class="step">
+          <h2><span class="n">2</span>Who's playing?</h2>
+          <div class="players">
+            <div class="player-field p1"><label for="name1" id="name1Label">Player 1</label><input id="name1" maxlength="16" placeholder="Player 1" autocomplete="off"></div>
+            <div class="player-field p2"><label for="name2" id="name2Label">Player 2</label><input id="name2" maxlength="16" placeholder="Player 2" autocomplete="off"></div>
+          </div>
+          <p class="rivalry" id="rivalry"></p>
+          <p class="mode-note" id="modeNote"></p>
         </div>
-        <p class="mode-note" id="modeNote"></p>
+      </div>
+      <div class="col">
+        <div class="step">
+          <h2><span class="n">3</span>Where to?</h2>
+          <div class="packs" id="packs" role="group" aria-label="Pack"></div>
+        </div>
+        <div class="step">
+          <h2><span class="n">4</span>House rules</h2>
+          <div class="rules">
+            <span>Game</span><div class="seg" id="mode" role="group" aria-label="Game mode"><button type="button" data-v="duel">Head to Head</button><button type="button" data-v="trip">Road Trip</button></div>
+            <span>Rounds</span><div class="seg" id="rounds" role="group" aria-label="Rounds"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button></div>
+            <span>Choices</span><div class="seg" id="difficulty" role="group" aria-label="Difficulty"><button type="button" data-v="easy">Easy</button><button type="button" data-v="hard">Hard</button></div>
+            <span>Shot clock</span><div class="seg" id="clockOpt" role="group" aria-label="Shot clock"><button type="button" data-v="0">Off</button><button type="button" data-v="30">30s</button><button type="button" data-v="60">60s</button></div>
+            <span>Twists</span><div class="seg" id="twists" role="group" aria-label="Twist rounds"><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div>
-      <p class="section-label">Where should we drive?</p>
-      <div class="packs" id="packs" role="group" aria-label="Town pack"></div>
-    </div>
-
-    <div class="go">
-      <button type="button" class="start" id="startBtn">Start driving</button>
-      <button type="button" class="ghost surprise" id="surpriseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/></svg>Surprise me</button>
-      <p class="surprise-note" id="surpriseNote" aria-live="polite"></p>
-    </div>
-    <p class="how">Drag the picture or click the arrows on the road to walk around. Pick with the mouse, the remote's arrows and OK, or keys <kbd>1</kbd>–<kbd>4</kbd>. Can't decide? <kbd>A</kbd> auto-picks for you. More keys: <kbd>H</kbd> hint, <kbd>L</kbd> 50/50, <kbd>N</kbd> new street, <kbd>Q</kbd>/<kbd>E</kbd> turn, <kbd>M</kbd> sound, <kbd>F</kbd> full screen.</p>
-    <p class="credits">Town Hunt is free and open source (MIT). <a href="https://github.com/weatherpower/town-hunt" target="_blank" rel="noopener">Source on GitHub</a> · Not affiliated with Google; Street View imagery © Google.</p>
+    <footer>
+      <div class="go">
+        <button type="button" class="start" id="startBtn">Let's go</button>
+        <button type="button" class="ghost" id="surpriseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/></svg>Surprise me</button>
+        <p class="surprise-note" id="surpriseNote" aria-live="polite"></p>
+        <p class="how">TV remote: arrows and OK to move and pick, the <b style="color:var(--red)">red</b> <b style="color:var(--green)">green</b> <b style="color:#b07e10">yellow</b> <b style="color:var(--blue)">blue</b> buttons answer, Back pauses. Keyboard: <kbd>1</kbd>–<kbd>4</kbd>, <kbd>A</kbd> auto, <kbd>D</kbd> double down, <kbd>H</kbd> hint, <kbd>N</kbd> new spot, <kbd>Esc</kbd> pause.</p>
+      </div>
+      <p class="credits">Free and open source (MIT). <a href="https://github.com/weatherpower/town-hunt" target="_blank" rel="noopener">Source on GitHub</a> · Not affiliated with Google or any railroad; Street View imagery © Google.</p>
+    </footer>
   </div>
 </section>
 
@@ -309,18 +376,20 @@ kbd { font: 700 0.85em var(--mono); padding: 0.05em 0.35em; border-radius: 0.25e
     <iframe id="sv" title="Street View" allow="fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
     <div class="hud" aria-live="polite">
       <div class="hud-top"><span class="round-label" id="hudLabel"></span><span class="pack-label" id="packLabel"></span></div>
-      <div id="hudRows" style="display:grid;gap:0.45em"></div>
+      <div id="hudRows" style="display:grid;gap:0.4em"></div>
     </div>
-    <div class="cover-br" id="coverBr" hidden>Upside down</div>
+    <div class="cover br" id="coverBr" hidden>Upside down!</div>
+    <div class="cover tr" id="coverTr" hidden>Rearview mirror</div>
     <div class="banner-wrap"><div class="banner" id="banner" hidden></div></div>
-    <div class="loading" id="loading">
+    <div class="loading paper" id="loading">
       <div class="road" aria-hidden="true"></div>
+      <div class="xing" aria-hidden="true"><i></i><i></i></div>
       <p id="loadingText">Driving to the next town…</p>
       <small id="loadingSub"></small>
     </div>
-    <div class="reveal" id="reveal" hidden>
+    <div class="reveal paper" id="reveal" hidden>
       <div class="reveal-info">
-        <div class="big"><small>You were in</small><strong id="rvTown"></strong></div>
+        <div class="board"><small id="rvLabel">You were in</small><div class="flapline" id="rvTown"></div><div class="meta" id="rvMeta"></div><div class="rr-stripe" id="rvStripe" hidden></div></div>
         <p class="addr" id="rvAddr"></p>
         <div class="results" id="rvResults"></div>
         <button type="button" class="next" id="nextBtn">Next town</button>
@@ -333,37 +402,49 @@ kbd { font: 700 0.85em var(--mono); padding: 0.05em 0.35em; border-radius: 0.25e
     <div class="prompt">
       <div class="prompt-left">
         <h2 id="prompt"></h2>
-        <div class="clock" id="clock" hidden aria-label="Shot clock"><span class="clock-num" id="clockNum"></span><span class="clock-track"><i id="clockBar"></i></span></div>
+        <div class="clock" id="clock" hidden aria-label="Shot clock"><span class="clock-num" id="clockNum"></span><span class="track"><i id="clockBar"></i></span></div>
+        <div class="quick" id="quick" hidden><span>Quick draw +25</span><span class="track"><i id="quickBar"></i></span></div>
       </div>
       <div class="tools">
-        <button type="button" class="tool" id="turnL" title="Turn left (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Turn left</button>
-        <button type="button" class="tool" id="turnR" title="Turn right (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Turn right</button>
-        <button type="button" class="tool" id="newSpot" title="Different street, same town (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>New street</button>
-        <button type="button" class="tool" id="hintBtn" title="Show the state or country (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg><span id="hintLabel">Hint</span></button>
-        <button type="button" class="tool life" id="lifeBtn" title="Knock out two wrong towns, once per game, only when picking second (L)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>50/50</button>
+        <button type="button" class="tool" id="turnL" title="Turn left (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Turn</button>
+        <button type="button" class="tool" id="turnR" title="Turn right (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Turn</button>
+        <button type="button" class="tool" id="newSpot" title="New spot (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="newSpotLabel">New street</span></button>
+        <button type="button" class="tool" id="hintBtn" title="Hint (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg><span id="hintLabel">Hint</span></button>
+        <button type="button" class="tool dd" id="ddBtn" title="Double down: twice the points if you're right, lose 100 if you're wrong. Once per game (D)" hidden>×2 Double down</button>
+        <button type="button" class="tool life" id="lifeBtn" title="Knock out two wrong answers, once per game, only when picking second (L)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>50/50</button>
         <button type="button" class="tool icon" id="soundBtn" title="Sound on/off (M)" aria-label="Sound on/off"></button>
         <button type="button" class="tool icon" id="fsBtn" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
     </div>
-    <div class="answers" id="answers" role="group" aria-label="Town choices"></div>
+    <div class="answers" id="answers" role="group" aria-label="Choices"></div>
     <p class="hint-line" id="hintLine"></p>
   </div>
 </section>
 
+<!-- ============================================================ PAUSE -->
+<div class="pause" id="pause" hidden>
+  <div class="pause-card paper" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <h2 id="pauseTitle">Paused</h2>
+    <p>The shot clock is stopped.</p>
+    <button type="button" class="start" id="resumeBtn">Keep playing</button>
+    <button type="button" class="ghost" id="quitBtn">Quit to menu</button>
+  </div>
+</div>
+
 <!-- ============================================================ END -->
-<section id="end" hidden aria-labelledby="winner">
+<section id="end" class="paper" hidden aria-labelledby="winner">
   <div class="end-inner">
-    <p class="section-label" id="endPack"></p>
+    <p class="end-pack" id="endPack"></p>
     <h2 class="winner" id="winner"></h2>
     <span class="record" id="record" hidden>New best trip!</span>
     <div class="finals" id="finals"></div>
     <p class="rival-line" id="rivalLine"></p>
     <div class="awards" id="awards"></div>
-    <div class="log"><table id="logTable"></table></div>
     <div class="end-actions">
       <button type="button" class="start" id="againBtn">Play again</button>
       <button type="button" class="ghost" id="setupBtn">Change settings</button>
     </div>
+    <div class="log"><table id="logTable"></table></div>
   </div>
 </section>
 
@@ -433,19 +514,86 @@ const PACKS = {
   }
 };
 
+// ------------------------------------------------------------------------------------------ railroad packs
+// [railroad, town, state/province, lat, lng]: a depot, grade crossing or main street where that railroad's tracks
+// are in view. The camera turns to face the spot, so put the coordinates on the tracks, not the middle of town.
+const RAIL_PACKS = {
+  classone: {
+    title: "Class I Mainlines", blurb: "The big six: BNSF, Union Pacific, CSX, Norfolk Southern, CPKC and CN", region: "state",
+    spots: [
+      ["BNSF","Belen","NM",34.65931,-106.76762],["BNSF","Gallup","NM",35.52840,-108.74297],["BNSF","Winslow","AZ",35.02132,-110.69655],
+      ["BNSF","Kingman","AZ",35.18823,-114.05323],["BNSF","Needles","CA",34.84300,-114.61000],["BNSF","Galesburg","IL",40.94304,-90.36462],
+      ["BNSF","Havre","MT",48.55464,-109.67714],["BNSF","Whitefish","MT",48.41380,-114.33765],["BNSF","Alliance","NE",42.09451,-102.87409],
+      ["BNSF","Ardmore","OK",34.17169,-97.12515],["BNSF","Purcell","OK",35.01341,-97.35687],["BNSF","Guthrie","OK",35.87916,-97.42912],
+      ["UP","North Platte","NE",41.14007,-100.76388],["UP","Rawlins","WY",41.78741,-107.23558],["UP","Green River","WY",41.52729,-109.46764],
+      ["UP","Elko","NV",40.82961,-115.75836],["UP","Dunsmuir","CA",41.20851,-122.27172],["UP","Tucumcari","NM",35.17962,-103.72886],
+      ["UP","Alpine","TX",30.35712,-103.66116],["UP","Marfa","TX",30.31080,-104.02109],["UP","Hearne","TX",30.87833,-96.59197],
+      ["CSX","La Grange","KY",38.40754,-85.37885],["CSX","Folkston","GA",30.83129,-82.00816],["CSX","Waycross","GA",31.21321,-82.35397],
+      ["CSX","Hinton","WV",37.67549,-80.89201],["CSX","Ashland","KY",38.47975,-82.63652],["CSX","Erwin","TN",36.14642,-82.41712],
+      ["CSX","Corbin","KY",36.94871,-84.09554],["CSX","Deshler","OH",41.20816,-83.90049],["CSX","Plant City","FL",28.01594,-82.11946],
+      ["NS","Altoona","PA",40.51435,-78.40124],["NS","Bluefield","WV",37.26984,-81.22424],["NS","Williamson","WV",37.67419,-82.27760],
+      ["NS","Roanoke","VA",37.27323,-79.93956],["NS","Elkhart","IN",41.67929,-85.97422],["NS","Spencer","NC",35.68767,-80.42897],
+      ["NS","Toccoa","GA",34.57820,-83.33295],["CPKC","Heavener","OK",34.88928,-94.60292],["CPKC","Poteau","OK",35.04760,-94.61947],
+      ["CPKC","Mena","AR",34.58271,-94.23646],["CPKC","DeRidder","LA",30.84624,-93.28589],["CPKC","Field","BC",51.39612,-116.49110],
+      ["CPKC","Revelstoke","BC",50.99953,-118.19384],["CPKC","Moose Jaw","SK",50.38889,-105.53541],["CN","Jasper","AB",52.87705,-118.07905],
+      ["CN","McComb","MS",31.24448,-90.45110],["CN","Fond du Lac","WI",43.77536,-88.45640],["CN","Stevens Point","WI",44.51302,-89.57509]
+    ]
+  },
+  shortline: {
+    title: "Short Lines & Scenic Trains", blurb: "Hometown short lines, narrow-gauge steam and mountain climbers", region: "state",
+    spots: [
+      ["KRR","Hugo","OK",34.00760,-95.51019],["KRR","Idabel","OK",33.89428,-94.82945],["KRR","Valliant","OK",33.99577,-95.09010],
+      ["AM","Springdale","AR",36.18745,-94.12764],["AM","Rogers","AR",36.33191,-94.11583],["DSNG","Durango","CO",37.26915,-107.88267],
+      ["DSNG","Silverton","CO",37.81101,-107.66340],["CATX","Chama","NM",36.90322,-106.57820],["GSMR","Bryson City","NC",35.43043,-83.44744],
+      ["GSMR","Dillsboro","NC",35.36796,-83.25340],["ARR","Anchorage","AK",61.22181,-149.88927],["ARR","Talkeetna","AK",62.32233,-150.10828],
+      ["ARR","Seward","AK",60.12142,-149.43894],["NVWT","Napa","CA",38.29960,-122.28196],["CSRX","North Conway","NH",44.05311,-71.12971],
+      ["GNRR","Blue Ridge","GA",34.86536,-84.32508],["GNRR","McCaysville","GA",34.98789,-84.36887],["FEC","Titusville","FL",28.61261,-80.81048],
+      ["FEC","New Smyrna Beach","FL",29.02550,-80.92811],["WE","Brewster","OH",40.71359,-81.59769],["COG","Manitou Springs","CO",38.85506,-104.93254],
+      ["MWCR","Mount Washington","NH",44.27060,-71.35020]
+    ]
+  }
+};
+
+// name, what shows under it on the answer card, a fact for the reveal, and a stripe colour for the flip board
+const RAILROADS = {
+  BNSF: { name: "BNSF Railway", sub: "BNSF", fact: "Headquartered in Fort Worth, Texas", color: "#f26a21" },
+  UP: { name: "Union Pacific", sub: "UP", fact: "Headquartered in Omaha, Nebraska", color: "#f7c600" },
+  CSX: { name: "CSX Transportation", sub: "CSXT", fact: "Headquartered in Jacksonville, Florida", color: "#1f4e8c" },
+  NS: { name: "Norfolk Southern", sub: "NS", fact: "Headquartered in Atlanta, Georgia", color: "#f1f1f1" },
+  CPKC: { name: "Canadian Pacific Kansas City", sub: "CPKC", fact: "Headquartered in Calgary, Alberta", color: "#c8102e" },
+  CN: { name: "Canadian National", sub: "CN", fact: "Headquartered in Montreal, Quebec", color: "#d52b1e" },
+  KRR: { name: "Kiamichi Railroad", sub: "Short line", fact: "Home base: Hugo, Oklahoma", color: "#f2b630" },
+  AM: { name: "Arkansas & Missouri", sub: "Short line", fact: "Home base: Springdale, Arkansas", color: "#2c9a52" },
+  DSNG: { name: "Durango & Silverton", sub: "Narrow-gauge steam", fact: "Steam trains up the Animas River canyon", color: "#1e1b17" },
+  CATX: { name: "Cumbres & Toltec Scenic", sub: "Narrow-gauge steam", fact: "Crosses the Colorado–New Mexico line again and again", color: "#1e1b17" },
+  GSMR: { name: "Great Smoky Mountains Railroad", sub: "Scenic excursions", fact: "Runs out of Bryson City, North Carolina", color: "#2c9a52" },
+  ARR: { name: "Alaska Railroad", sub: "Freight & passenger", fact: "Owned by the State of Alaska", color: "#2b63c6" },
+  NVWT: { name: "Napa Valley Wine Train", sub: "Dinner train", fact: "Dinner on rails through wine country", color: "#7a1f3d" },
+  CSRX: { name: "Conway Scenic Railroad", sub: "Scenic excursions", fact: "Runs out of North Conway, New Hampshire", color: "#7a1f3d" },
+  GNRR: { name: "Georgia Northeastern", sub: "Short line", fact: "The Blue Ridge Scenic Railway runs its excursions on these tracks", color: "#2b63c6" },
+  FEC: { name: "Florida East Coast Railway", sub: "Regional freight", fact: "Built by Henry Flagler down Florida's east coast", color: "#1f4e8c" },
+  WE: { name: "Wheeling & Lake Erie", sub: "Regional freight", fact: "Headquartered in Brewster, Ohio", color: "#c8102e" },
+  COG: { name: "Pikes Peak Cog Railway", sub: "Cog railway", fact: "Climbs to over 14,000 feet", color: "#c8102e" },
+  MWCR: { name: "Mount Washington Cog Railway", sub: "Cog railway", fact: "The world's first mountain-climbing cog railway", color: "#1e1b17" }
+};
+
 const STATE_NAMES = { OK:"Oklahoma", TX:"Texas", AR:"Arkansas", GA:"Georgia", NM:"New Mexico", FL:"Florida", NC:"North Carolina", SC:"South Carolina",
   AZ:"Arizona", CO:"Colorado", TN:"Tennessee", LA:"Louisiana", ID:"Idaho", ME:"Maine", MO:"Missouri", NV:"Nevada", UT:"Utah", WY:"Wyoming", CA:"California",
   VT:"Vermont", MN:"Minnesota", SD:"South Dakota", HI:"Hawaii", MD:"Maryland", MA:"Massachusetts", ND:"North Dakota", MT:"Montana", PA:"Pennsylvania",
-  NJ:"New Jersey", WA:"Washington", AK:"Alaska", KS:"Kansas" };
+  NJ:"New Jersey", WA:"Washington", AK:"Alaska", KS:"Kansas", NE:"Nebraska", IL:"Illinois", KY:"Kentucky", WV:"West Virginia", OH:"Ohio", VA:"Virginia",
+  IN:"Indiana", MS:"Mississippi", WI:"Wisconsin", NH:"New Hampshire", BC:"British Columbia", AB:"Alberta", SK:"Saskatchewan" };
 
 const TWISTS = [
   { id: "fog", name: "Foggy Morning", desc: "The fog burns off over 20 seconds" },
   { id: "night", name: "Night Drive", desc: "Somebody forgot the headlights" },
-  { id: "flip", name: "Upside Down", desc: "The whole town flipped over" },
+  { id: "flip", name: "Upside Down", desc: "The whole place flipped over" },
+  { id: "mirror", name: "Rearview Mirror", desc: "Everything's backwards, even the signs" },
   { id: "gray", name: "Old Postcard", desc: "No colors to help you" },
-  { id: "tunnel", name: "Tunnel Vision", desc: "You can only see the middle" }
+  { id: "tunnel", name: "Tunnel Vision", desc: "You can only see the middle" },
+  { id: "speed", name: "Speed Round", desc: "15 seconds a pick. Go!" }
 ];
-const TWIST_BONUS = 50, STREAK_BONUS = 25, BASE_POINTS = 100, TRIP_TIRES = 3, TRIP_HINTS = 3;
+const TWIST_BONUS = 50, STREAK_BONUS = 25, BASE_POINTS = 100, QUICK_BONUS = 25, QUICK_SECS = 10, SPEED_SECS = 15;
+const TRIP_TIRES = 3, TRIP_HINTS = 3, GAS_EVERY = 5;
 
 // ------------------------------------------------------------------------------------------ Street View lookup
 // Same lookup Google Maps uses to find the nearest panorama; [[2,true,2]] = official Google car imagery only.
@@ -477,6 +625,12 @@ function offset(lat, lng, meters) {
   return [lat + (r * Math.cos(a)) / 111320, lng + (r * Math.sin(a)) / (111320 * Math.cos((lat * Math.PI) / 180))];
 }
 
+function bearing(a, b) {
+  const r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r);
+  const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
 // A random street somewhere in town; falls back to downtown if the random spots miss.
 async function findSpot(town, spread) {
   for (let i = 0; i < 7; i++) {
@@ -485,6 +639,16 @@ async function findSpot(town, spread) {
     if (p && inTown(p, town)) return p;
   }
   return searchPano(town.lat, town.lng, 800);
+}
+
+// The panorama closest to a railroad spot, turned to look at the tracks. If the car stood right on the
+// crossing, look 90° off the road, which is usually down the line.
+async function findRailSpot(spot) {
+  const p = (await searchPano(spot.lat, spot.lng, 120)) || (await searchPano(spot.lat, spot.lng, 400));
+  if (!p) return null;
+  p.heading = km(p, spot) * 1000 > 12 ? bearing(p, spot) : p.heading + 90;
+  p.aimed = true;
+  return p;
 }
 
 // ------------------------------------------------------------------------------------------ helpers + settings
@@ -497,15 +661,16 @@ const store = {
   set(k, v) { try { localStorage.setItem("townhunt." + k, JSON.stringify(v)); } catch (e) {} }
 };
 const cfg = {
-  pack: store.get("pack", "redriver"), rounds: store.get("rounds", 10), difficulty: store.get("difficulty", "hard"),
+  hunt: store.get("hunt", "towns"), pack: store.get("pack", "redriver"), rounds: store.get("rounds", 10), difficulty: store.get("difficulty", "hard"),
   mode: store.get("mode", "duel"), clock: store.get("clock", 0), twists: store.get("twists", "on"), sound: store.get("sound", true)
 };
-if (!PACKS[cfg.pack]) cfg.pack = "redriver";
-const HINT_TEXT = "Clicking the picture sends the keyboard to Street View; press any answer to bring it back.";
+const packsFor = (hunt) => (hunt === "rail" ? RAIL_PACKS : PACKS);
+if (!packsFor(cfg.hunt)[cfg.pack]) cfg.pack = Object.keys(packsFor(cfg.hunt))[0];
+const HINT_TEXT = "Clicking the picture hands the keyboard to Street View. Press any answer to take it back.";
 let G = null;   // current game
 
-const toTown = (t) => ({ name: t[0], region: t[1], lat: t[2], lng: t[3], aliases: t[4] || [] });
-const label = (t) => `${t.name}, ${t.region}`;
+const toTown = (t) => ({ key: t[0], name: t[0], region: t[1], lat: t[2], lng: t[3], aliases: t[4] || [] });
+const toSpot = (s) => ({ key: s[0], name: s[1], region: s[2], lat: s[3], lng: s[4], aliases: [] });
 const regionName = (t) => STATE_NAMES[t.region] || t.region;
 const fullLabel = (t) => `${t.name}, ${regionName(t)}`;
 const km = (a, b) => {
@@ -516,38 +681,103 @@ const km = (a, b) => {
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const word = () => (G && G.rail ? "spot" : "town");
 
-function makeChoices(answer, pool) {
-  const others = pool.filter((t) => t.name !== answer.name);
+// The answer card for a key: a town, or a railroad.
+function optionFor(key) {
+  if (G.rail) return { key, title: RAILROADS[key].name, sub: RAILROADS[key].sub };
+  const t = G.pool.find((x) => x.key === key);
+  return { key, title: t.name, sub: regionName(t) };
+}
+const answerTitle = (item) => (G.rail ? RAILROADS[item.key].name : item.name);
+
+// Hard mode picks the wrong answers from places nearest the right one.
+function makeChoices(answer) {
+  const keys = [...new Set(G.pool.map((i) => i.key))].filter((k) => k !== answer.key);
+  const near = (k) => Math.min(...G.pool.filter((i) => i.key === k).map((i) => km(answer, i)));
   const picks = cfg.difficulty === "hard"
-    ? shuffle(others.slice().sort((a, b) => km(answer, a) - km(answer, b)).slice(0, 6)).slice(0, 3)
-    : shuffle(others).slice(0, 3);
-  return shuffle([answer].concat(picks));
+    ? shuffle(keys.map((k) => [k, near(k)]).sort((a, b) => a[1] - b[1]).slice(0, G.rail ? 4 : 6).map((x) => x[0])).slice(0, 3)
+    : shuffle(keys).slice(0, 3);
+  return shuffle([answer.key].concat(picks)).map(optionFor);
+}
+
+// ------------------------------------------------------------------------------------------ split-flap board
+const FLAP_SET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+function flapTiles(text) {
+  const frag = document.createDocumentFragment();
+  for (const word of String(text).toUpperCase().split(" ")) {
+    const w = document.createElement("span");
+    w.className = "flaps";
+    for (const ch of word) { const s = document.createElement("span"); s.className = "fl"; s.textContent = ch; w.appendChild(s); }
+    frag.appendChild(w);
+  }
+  return frag;
+}
+// Spin every tile through random letters, settling left to right.
+function flapAnimate(el, text, sound) {
+  el.innerHTML = "";
+  el.appendChild(flapTiles(text));
+  const tiles = [...el.querySelectorAll(".fl")];
+  if (reducedMotion()) return Promise.resolve();
+  const finals = tiles.map((t) => t.textContent);
+  const stopAt = tiles.map((t, i) => 6 + i * 1.2 + Math.random() * 4);
+  let frame = 0;
+  return new Promise((done) => {
+    const iv = setInterval(() => {
+      frame++;
+      let moving = 0;
+      tiles.forEach((t, i) => {
+        if (frame < stopAt[i]) { t.textContent = FLAP_SET[rand(FLAP_SET.length)]; moving++; } else t.textContent = finals[i];
+      });
+      if (sound && moving && frame % 2) sfx.flap();
+      if (!moving) { clearInterval(iv); done(); }
+    }, 45);
+  });
 }
 
 // ------------------------------------------------------------------------------------------ sound + confetti
 const sfx = {
   ctx: null,
+  ac() { return (this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)()); },
   tone(freq, dur, type = "triangle", vol = 0.16, when = 0, slideTo = 0) {
     if (!cfg.sound) return;
     try {
-      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const t0 = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      const c = this.ac(), t0 = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t0);
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
       g.gain.setValueAtTime(vol, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      o.connect(g).connect(this.ctx.destination);
+      o.connect(g).connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  },
+  // a held note with soft attack and release, for horns
+  hold(freq, dur, vol, when = 0) {
+    if (!cfg.sound) return;
+    try {
+      const c = this.ac(), t0 = c.currentTime + when, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(freq, t0);
+      f.type = "lowpass"; f.frequency.value = 1600;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.06);
+      g.gain.setValueAtTime(vol, t0 + dur - 0.08);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(f).connect(g).connect(c.destination);
       o.start(t0); o.stop(t0 + dur + 0.02);
     } catch (e) {}
   },
   tick() { this.tone(1500, 0.03, "square", 0.05); },
+  flap() { this.tone(2600 + Math.random() * 600, 0.012, "square", 0.025); },
   lock() { this.tone(520, 0.08); },
   warn() { this.tone(880, 0.09, "square", 0.07); },
   honk() { [0, 0.3].forEach((t) => { this.tone(349, 0.22, "square", 0.08, t); this.tone(440, 0.22, "square", 0.08, t); }); },
+  // five-chime air horn: long, long, short, long
+  horn() { [[0, 0.7], [0.8, 0.7], [1.6, 0.3], [2.0, 0.9]].forEach(([t, d]) => [311, 370, 415, 494, 622].forEach((f) => this.hold(f, d, 0.028, t))); },
+  bell() { for (let i = 0; i < 4; i++) { this.tone(1760, 0.32, "triangle", 0.08, i * 0.42); this.tone(2640, 0.2, "sine", 0.03, i * 0.42); } },
   wah() { this.tone(392, 0.32, "sawtooth", 0.07, 0, 370); this.tone(370, 0.32, "sawtooth", 0.07, 0.34, 349); this.tone(349, 0.7, "sawtooth", 0.07, 0.68, 290); },
   whoosh() { this.tone(1200, 0.3, "sine", 0.08, 0, 180); },
   twist() { this.tone(300, 0.18, "square", 0.06, 0, 600); this.tone(600, 0.25, "square", 0.06, 0.18, 300); },
+  cash() { [1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.18, "triangle", 0.1, i * 0.07)); },
   fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i > 3 ? 0.45 : 0.2, "triangle", 0.13, i * 0.14)); }
 };
 
@@ -557,10 +787,10 @@ function confetti(colors) {
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const parts = [];
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 140; i++) {
     const left = i % 2 === 0;
     parts.push({ x: left ? -10 : innerWidth + 10, y: innerHeight * 0.75, vx: (left ? 1 : -1) * (6 + Math.random() * 10), vy: -(10 + Math.random() * 13),
-      w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length] });
+      w: 7 + Math.random() * 9, h: 4 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length] });
   }
   const start = performance.now();
   (function frame(now) {
@@ -572,7 +802,7 @@ function confetti(colors) {
     if (now - start < 3200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
   })(start);
 }
-const COLORS = ["#f3c331", "#ff7357", "#38d47c", "#f4f6f1", "#0f8a51"];
+const COLORS = ["#ea5a2c", "#3b82d6", "#2c9a52", "#f2b630", "#f1e6cf"];
 
 // ------------------------------------------------------------------------------------------ rivalry + records
 const pairKey = (a, b) => "rivalry." + [a, b].map((s) => s.trim().toLowerCase()).sort().join("|");
@@ -594,15 +824,28 @@ const SEGS = [["mode", "mode"], ["rounds", "rounds"], ["difficulty", "difficulty
 let surprising = false;
 
 function renderSetup() {
+  for (const b of $("hunt").children) {
+    b.setAttribute("aria-pressed", String(cfg.hunt === b.dataset.v));
+    b.onclick = () => {
+      if (surprising || cfg.hunt === b.dataset.v) return;
+      store.set("pack." + cfg.hunt, cfg.pack);
+      cfg.hunt = b.dataset.v;
+      const packs = packsFor(cfg.hunt), saved = store.get("pack." + cfg.hunt, null);
+      cfg.pack = packs[saved] ? saved : Object.keys(packs)[0];
+      store.set("hunt", cfg.hunt); store.set("pack", cfg.pack);
+      renderSetup();
+      b.focus();
+    };
+  }
   $("packs").innerHTML = "";
-  for (const [key, p] of Object.entries(PACKS)) {
+  for (const [key, p] of Object.entries(packsFor(cfg.hunt))) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "pack"; b.dataset.v = key;
     b.setAttribute("aria-pressed", String(cfg.pack === key));
-    b.innerHTML = `<strong></strong><span></span><span></span>`;
+    b.innerHTML = `<strong></strong><span></span><span class="count"></span>`;
     b.children[0].textContent = p.title;
     b.children[1].textContent = p.blurb;
-    b.children[2].textContent = `${p.towns.length} towns`;
+    b.children[2].textContent = p.towns ? `${p.towns.length} towns` : `${p.spots.length} spots · ${new Set(p.spots.map((s) => s[0])).size} railroads`;
     b.onclick = () => { if (surprising) return; cfg.pack = key; store.set("pack", key); renderSetup(); b.focus(); };
     $("packs").appendChild(b);
   }
@@ -614,6 +857,7 @@ function renderSetup() {
         cfg[key] = typeof cfg[key] === "number" ? +b.dataset.v : b.dataset.v;
         store.set(key, cfg[key]);
         renderSetup();
+        b.focus();
       };
     }
   }
@@ -623,16 +867,16 @@ function renderSetup() {
   $("name1Label").textContent = trip ? "Team name" : "Player 1";
   $("name1").placeholder = trip ? "Team" : "Player 1";
   $("modeNote").textContent = trip
-    ? `Road Trip: team up and pick together. ${TRIP_TIRES} wrong answers and you're out of spare tires. How many towns can you clear?`
-    : "Head to Head: take turns locking in secret guesses. Twist rounds are worth +50, three right in a row adds +25 a round, and the final round counts double.";
+    ? `Road Trip: pick together. ${TRIP_TIRES} wrong answers and you're out of spare tires, but every ${GAS_EVERY} right gets you a fresh one at the gas station.`
+    : `Head to Head: secret picks, ${BASE_POINTS} a right answer. Answer within ${QUICK_SECS}s for +${QUICK_BONUS}, three in a row for +${STREAK_BONUS}, and each of you gets one Double Down. The last round counts double.`;
   updateRivalry();
 }
 
 function updateRivalry() {
   const a = $("name1").value.trim() || "Player 1", b = $("name2").value.trim() || "Player 2";
   if (cfg.mode === "trip") {
-    const best = store.get("trip.best." + cfg.pack, null);
-    $("rivalry").textContent = best ? `Best ${PACKS[cfg.pack].title} trip: ${plural(best.towns, "town")}, ${fmt(best.miles)} miles` : "No road trips on this pack yet.";
+    const best = store.get("trip.best." + cfg.pack, null), p = packsFor(cfg.hunt)[cfg.pack];
+    $("rivalry").textContent = best ? `Best ${p.title} trip: ${best.towns} cleared, ${fmt(best.miles)} miles` : "No road trips on this pack yet.";
   } else {
     $("rivalry").textContent = rivalryText(a, b);
   }
@@ -646,7 +890,7 @@ function show(screen) {
 async function surprise() {
   if (surprising) return;
   surprising = true;
-  const keys = Object.keys(PACKS), target = rand(keys.length), btns = [...$("packs").children];
+  const keys = Object.keys(packsFor(cfg.hunt)), target = rand(keys.length), btns = [...$("packs").children];
   const hops = keys.length * 3 + target;
   $("surpriseNote").textContent = "Spinning…";
   for (let k = 0; k <= hops; k++) {
@@ -663,7 +907,7 @@ async function surprise() {
   surprising = false;
   renderSetup();
   sfx.honk();
-  const parts = [PACKS[cfg.pack].title, cfg.mode === "duel" ? `${cfg.rounds} rounds` : "Road Trip", cfg.difficulty, cfg.clock ? `${cfg.clock}s clock` : "no clock"];
+  const parts = [packsFor(cfg.hunt)[cfg.pack].title, cfg.mode === "duel" ? `${cfg.rounds} rounds` : "Road Trip", cfg.difficulty, cfg.clock ? `${cfg.clock}s clock` : "no clock"];
   $("surpriseNote").textContent = "Surprise! " + parts.join(" · ");
   await sleep(1600);
   if (!$("setup").hidden) startGame();
@@ -673,54 +917,61 @@ async function surprise() {
 function startGame() {
   const names = [$("name1").value.trim() || (cfg.mode === "trip" ? "Team" : "Player 1"), $("name2").value.trim() || "Player 2"];
   store.set("name1", names[0]); store.set("name2", names[1]);
-  const pack = PACKS[cfg.pack];
-  const pool = pack.towns.map(toTown).filter((t, i, a) => a.findIndex((u) => u.name === t.name) === i);
+  const rail = cfg.hunt === "rail", pack = packsFor(cfg.hunt)[cfg.pack];
+  const pool = rail ? pack.spots.map(toSpot) : pack.towns.map(toTown).filter((t, i, a) => a.findIndex((u) => u.name === t.name) === i);
   const duel = cfg.mode === "duel";
   G = {
-    duel, names, pack, pool, round: 0, rounds: duel ? Math.min(cfg.rounds, pool.length) : Infinity, order: shuffle(pool),
-    scores: [0, 0], streak: [0, 0], bestStreak: [0, 0], right: [0, 0], autos: [0, 0], twistRight: [0, 0], clutch: [false, false], lifeline: [true, true],
+    duel, rail, names, pack, pool, round: 0, rounds: duel ? Math.min(cfg.rounds, pool.length) : Infinity, order: shuffle(pool),
+    scores: [0, 0], shown: [0, 0], streak: [0, 0], bestStreak: [0, 0], right: [0, 0], autos: [0, 0], twistRight: [0, 0], quicks: [0, 0],
+    clutch: [false, false], lifeline: [true, true], dd: [true, true], ddWon: [false, false],
     trip: { tires: TRIP_TIRES, cleared: 0, miles: 0, hints: TRIP_HINTS, prev: null, streak: 0, best: 0 },
-    log: [], next: null, cur: null, spinning: false, clockPending: false
+    log: [], next: null, cur: null, spinning: false, timersPending: false
   };
   $("packLabel").textContent = pack.title;
   $("surpriseNote").textContent = "";
+  $("loading").classList.toggle("rail", rail);
+  $("newSpotLabel").textContent = rail ? "Another spot" : "New street";
+  $("newSpot").title = rail ? "Another spot on the same railroad (N)" : "Different street, same town (N)";
   show("game");
   wakeLock();
-  G.next = prepare(townFor(0));
+  G.next = prepare(itemFor(0));
   playRound();
 }
 
 // Road Trip never ends on its own, so keep extending the itinerary.
-function townFor(n) {
+function itemFor(n) {
   while (n >= G.order.length) {
     let more = shuffle(G.pool);
-    if (more[0].name === G.order[G.order.length - 1].name) more.push(more.shift());
+    if (more[0] === G.order[G.order.length - 1]) more.push(more.shift());
     G.order = G.order.concat(more);
   }
   return G.order[n];
 }
 
 // Look up the street for a round in the background while the current round is played.
-function prepare(town) {
-  return findSpot(town, G.pack.spread).then((pano) => ({ town, pano })).catch((e) => ({ town, pano: null, error: e }));
+function prepare(item) {
+  const find = G.rail ? findRailSpot(item) : findSpot(item, G.pack.spread);
+  return find.then((pano) => ({ item, pano })).catch((e) => ({ item, pano: null, error: e }));
 }
 
 async function playRound() {
   const n = G.round;
   $("reveal").hidden = true;
   setHint(HINT_TEXT);
-  stopClock(); $("clock").hidden = true;
+  stopTimers(); $("clock").hidden = true; $("quick").hidden = true;
   setTwist(null); $("banner").hidden = true;
-  setLoading(true, "Driving to the next town…", "");
-  const r = await G.next;
+  setLoading(true, G.rail ? "Heading down the line…" : "Driving to the next town…", "");
+  if (G.rail) sfx.bell();
+  const game = G, r = await G.next;
+  if (G !== game) return;   // quit to the menu while the street was loading
   if (!r.pano) {
     if (r.error && /fetch|network/i.test(String(r.error.message || r.error))) {
       setLoading(true, "Can't reach Google Street View", "Check the internet connection, then press Try again.");
       showRetry();
       return;
     }
-    // Swap in another town so the game never stalls on one bad lookup.
-    const spare = shuffle(G.pool.filter((t) => t.name !== r.town.name))[0];
+    // Swap in another place so the game never stalls on one bad lookup.
+    const spare = shuffle(G.pool.filter((t) => t !== r.item))[0];
     G.order[n] = spare;
     G.next = prepare(spare);
     return playRound();
@@ -728,12 +979,13 @@ async function playRound() {
   const final = G.duel && n === G.rounds - 1;
   const twist = cfg.twists === "on" && n > 0 && Math.random() < 0.3 ? TWISTS[rand(TWISTS.length)] : null;
   const worth = (BASE_POINTS + (twist ? TWIST_BONUS : 0)) * (final ? 2 : 1);
+  const heading = r.pano.aimed ? r.pano.heading : r.pano.heading + (Math.random() < 0.5 ? 0 : 180);
   G.cur = {
-    town: r.town, pano: r.pano, heading: Math.round(r.pano.heading + (Math.random() < 0.5 ? 0 : 180)) % 360,
-    choices: makeChoices(r.town, G.pool), picks: G.duel ? [null, null] : [null], auto: [false, false], hint: false,
-    turn: G.duel ? n % 2 : 0, twist, final, worth, removed: []
+    town: r.item, pano: r.pano, heading: Math.round(heading) % 360,
+    choices: makeChoices(r.item), picks: G.duel ? [null, null] : [null], auto: [false, false], quick: [false, false], dd: [false, false], hint: false,
+    turn: G.duel ? n % 2 : 0, twist, final, worth, removed: [], turnStart: 0
   };
-  if (n + 1 < G.rounds) G.next = prepare(townFor(n + 1));
+  if (n + 1 < G.rounds) G.next = prepare(itemFor(n + 1));
   loadView();
   renderAnswers();
   renderHud();
@@ -742,20 +994,25 @@ async function playRound() {
 }
 
 function showBanner(twist, final, worth) {
-  const b = $("banner");
-  b.className = "banner" + (final ? " final" : "");
   const title = [final ? "Final round · double points" : "", twist ? "Twist: " + twist.name : ""].filter(Boolean).join(" + ");
-  b.innerHTML = `<span></span><small></small>`;
-  b.children[0].textContent = title;
-  b.children[1].textContent = (G.duel ? `Worth ${worth} points. ` : "") + (twist ? twist.desc : "Winner takes all!");
-  b.hidden = false;
+  banner(title, (G.duel ? `Worth ${worth} points. ` : "") + (twist ? twist.desc : "Winner takes all!"), final ? "final" : "");
   sfx.twist();
 }
 
+function banner(title, sub, cls) {
+  const b = $("banner");
+  b.className = "banner" + (cls ? " " + cls : "");
+  b.innerHTML = `<span></span><small></small>`;
+  b.children[0].textContent = title;
+  b.children[1].textContent = sub || "";
+  b.hidden = false;
+}
+
 function setTwist(twist) {
-  const sv = $("sv");
-  sv.className = twist ? "twist-" + twist.id : "";
+  $("sv").className = twist ? "twist-" + twist.id : "";
   $("coverBr").hidden = !(twist && twist.id === "flip");
+  $("coverTr").hidden = !(twist && twist.id === "mirror");
+  $("view").classList.toggle("mirror", !!(twist && twist.id === "mirror"));
 }
 
 function loadView() {
@@ -772,7 +1029,7 @@ function setLoading(on, text, sub) {
   $("loadingSub").textContent = sub || "";
   if (!on && wasOn && G && G.cur) {
     if (G.cur.turn !== null && G.cur.twist && !$("sv").className) setTwist(G.cur.twist);   // start twists once the street is showing
-    if (G.clockPending) startClock();
+    if (G.timersPending) startTimers();
   }
 }
 
@@ -791,7 +1048,7 @@ function showRetry() {
   $("answers").innerHTML = "";
   const b = document.createElement("button");
   b.type = "button"; b.className = "next"; b.textContent = "Try again";
-  b.onclick = () => { G.next = prepare(townFor(G.round)); playRound(); };
+  b.onclick = () => { G.next = prepare(itemFor(G.round)); playRound(); };
   $("answers").appendChild(b);
   b.focus();
 }
@@ -801,12 +1058,13 @@ const DICE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function renderAnswers() {
   const box = $("answers");
   box.innerHTML = "";
-  G.cur.choices.forEach((t, i) => {
+  G.cur.choices.forEach((o, i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "signbtn"; b.dataset.i = i;
-    b.innerHTML = `<span class="key">${i + 1}</span><span class="town"></span><span class="state"></span><span class="picks"></span>`;
-    b.querySelector(".town").textContent = t.name;
-    b.querySelector(".state").textContent = regionName(t);
+    b.type = "button"; b.className = "ans"; b.dataset.i = i; b.dataset.c = i;
+    b.innerHTML = `<span class="btn">${i + 1}</span><span class="title"></span><span class="sub"></span><span class="picks"></span>`;
+    b.querySelector(".title").textContent = o.title;
+    b.querySelector(".sub").textContent = o.sub;
+    b.setAttribute("aria-label", `${o.title}, ${o.sub}. Key ${i + 1}, ${["red", "green", "yellow", "blue"][i]} button`);
     b.onclick = () => pick(i);
     box.appendChild(b);
   });
@@ -817,7 +1075,8 @@ function renderAnswers() {
   box.appendChild(a);
 }
 
-const signs = () => [...$("answers").querySelectorAll(".signbtn")];
+const signs = () => [...$("answers").querySelectorAll(".ans")];
+const rightIndex = (c) => c.choices.findIndex((o) => o.key === c.town.key);
 
 function applyRemoved() {
   const c = G.cur;
@@ -832,11 +1091,11 @@ function renderTurn() {
   const c = G.cur, strip = $("strip");
   strip.classList.toggle("turn-2", G.duel && c.turn === 1);
   strip.classList.toggle("team", !G.duel);
-  $("prompt").innerHTML = '<span class="name"></span>, which town is this?';
+  $("prompt").innerHTML = `<span class="name"></span>, ${G.rail ? "whose tracks are these?" : "which town is this?"}`;
   $("prompt").querySelector(".name").textContent = G.duel ? G.names[c.turn] : G.names[0];
   for (const id of ["turnL", "turnR", "newSpot", "hintBtn"]) $(id).hidden = false;
+  $("newSpot").disabled = G.rail && !G.pool.some((s) => s.key === c.town.key && s !== c.town);
   $("autoBtn").disabled = false;
-  // hint
   if (G.duel) {
     $("hintLabel").textContent = "Hint";
     $("hintBtn").disabled = c.hint;
@@ -846,16 +1105,21 @@ function renderTurn() {
     $("hintBtn").disabled = c.hint || G.trip.hints <= 0;
     $("hintBtn").title = `Show the state or country; ${TRIP_HINTS} per trip (H)`;
   }
+  // Double down: once per game each, Head to Head only
+  $("ddBtn").hidden = !(G.duel && (G.dd[c.turn] || c.dd[c.turn]));
+  $("ddBtn").disabled = c.dd[c.turn];
+  $("ddBtn").classList.toggle("on", c.dd[c.turn]);
+  $("ddBtn").textContent = c.dd[c.turn] ? "×2 Doubled!" : "×2 Double down";
   // 50/50: only for the second picker, once per game
   const second = G.duel && c.picks[1 - c.turn] !== null;
   $("lifeBtn").hidden = !(second && G.lifeline[c.turn]);
   $("lifeBtn").disabled = c.removed.length > 0;
-  if (second && G.lifeline[c.turn] && !c.hint) setHint(`${G.names[c.turn]}, you're picking second: your 50/50 (L) knocks out two wrong towns. One per game.`);
+  if (second && G.lifeline[c.turn] && !c.hint) setHint(`${G.names[c.turn]}, you're picking second: your 50/50 (L) knocks out two wrong answers. One per game.`);
   applyRemoved();
   renderHud();
   const first = signs().find((b) => !b.disabled);
   if (first) first.focus({ preventScroll: true });
-  startClock();
+  startTimers();
 }
 
 function renderHud() {
@@ -867,36 +1131,41 @@ function renderHud() {
     d.innerHTML = `<span class="who"><i class="dot"></i><span class="nm"></span></span><span class="num"></span>`;
     d.querySelector(".nm").textContent = nameText;
     if (extra) d.querySelector(".who").appendChild(extra);
-    if (typeof value === "string" || typeof value === "number") d.querySelector(".num").textContent = value; else d.querySelector(".num").appendChild(value);
+    if (typeof value === "string" || typeof value === "number") d.querySelector(".num").appendChild(flapTiles(String(value)));
+    else d.querySelector(".num").appendChild(value);
     rows.appendChild(d);
+    return d.querySelector(".num");
   };
-  const chip = (cls, text) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; };
+  const chip = (cls, text) => { const s = document.createElement("span"); s.className = "chip-s " + cls; s.textContent = text; return s; };
   if (G.duel) {
-    $("hudLabel").innerHTML = `Round <b>${G.round + 1}</b> of <b>${G.rounds}</b>`;
+    $("hudLabel").textContent = `Round ${G.round + 1} of ${G.rounds}`;
     G.names.forEach((n, k) => {
       const c = G.cur;
       let extra = null;
-      if (c && c.turn !== null && c.picks[k] !== null) extra = chip("lock", "Locked in");
+      if (c && c.turn !== null && c.picks[k] !== null) extra = chip("", "Locked in");
       else if (G.streak[k] >= 3) extra = chip("hot", `${G.streak[k]} in a row`);
-      row("p" + (k + 1), n, G.scores[k], extra);
+      const num = row("p" + (k + 1), n, G.shown[k], extra);
+      if (G.shown[k] !== G.scores[k]) { G.shown[k] = G.scores[k]; flapAnimate(num, String(G.scores[k]), false); }
     });
   } else {
-    $("hudLabel").innerHTML = `Town <b>${G.round + 1}</b>`;
-    row("team", "Towns cleared", G.trip.cleared, G.trip.streak >= 3 ? chip("hot", `${G.trip.streak} in a row`) : null);
+    $("hudLabel").textContent = `${G.rail ? "Stop" : "Town"} ${G.round + 1}`;
+    row("team", "Cleared", G.trip.cleared, G.trip.streak >= 3 ? chip("hot", `${G.trip.streak} in a row`) : null);
     const tires = document.createElement("span");
     tires.className = "tires";
     for (let i = 0; i < TRIP_TIRES; i++) { const t = document.createElement("i"); t.className = "tire" + (i < G.trip.tires ? "" : " flat"); tires.appendChild(t); }
     row("team", "Spare tires", tires);
-    row("team", "Miles driven", fmt(G.trip.miles));
+    row("team", "Miles", fmt(G.trip.miles));
   }
 }
 
 function pick(i, auto) {
   const c = G && G.cur;
-  if (!c || c.turn === null || G.spinning || c.removed.includes(i)) return;
-  stopClock();
+  if (!c || c.turn === null || G.spinning || c.removed.includes(i) || !$("pause").hidden) return;
+  const fast = !auto && c.turnStart && performance.now() - c.turnStart <= QUICK_SECS * 1000;
+  stopTimers();
   c.picks[c.turn] = i;
   c.auto[c.turn] = !!auto;
+  c.quick[c.turn] = G.duel && fast;
   if (auto && G.duel) G.autos[c.turn]++;
   sfx.lock();
   if (G.duel && c.picks.some((p) => p === null)) {
@@ -908,11 +1177,11 @@ function pick(i, auto) {
   reveal();
 }
 
-// Roulette across the signs that slows down and lands on a random town.
+// Roulette across the cards that slows down and lands on a random answer.
 function autoPick(fromClock) {
   const c = G && G.cur;
   if (!c || c.turn === null || G.spinning) return;
-  stopClock();
+  stopTimers();
   const all = signs(), avail = all.map((b, i) => i).filter((i) => !c.removed.includes(i));
   const target = rand(avail.length), hops = avail.length * 3 + target;
   G.spinning = true;
@@ -933,54 +1202,112 @@ function autoPick(fromClock) {
   })();
 }
 
-// ------------------------------------------------------------------------------------------ shot clock
-const clock = { timer: 0, left: 0, total: 0 };
-function startClock() {
-  stopClock();
-  if (!cfg.clock || !G || !G.cur || G.cur.turn === null) { $("clock").hidden = true; return; }
-  if (!$("loading").hidden) { G.clockPending = true; return; }
-  G.clockPending = false;
-  clock.left = clock.total = cfg.clock;
+function doubleDown() {
+  const c = G && G.cur;
+  if (!G || !G.duel || !c || c.turn === null || G.spinning || !G.dd[c.turn] || c.dd[c.turn]) return;
+  G.dd[c.turn] = false;
+  c.dd[c.turn] = true;
+  sfx.cash();
+  renderTurn();
+  setHint(`${G.names[c.turn]} doubled down: right is worth twice as much, wrong costs ${BASE_POINTS}.`, true);
+}
+
+// ------------------------------------------------------------------------------------------ shot clock + quick draw
+const clock = { timer: 0, left: 0, total: 0, quickTimer: 0, paused: false };
+function startTimers() {
+  stopTimers();
+  if (!G || !G.cur || G.cur.turn === null) { $("clock").hidden = true; $("quick").hidden = true; return; }
+  if (!$("loading").hidden) { G.timersPending = true; return; }
+  G.timersPending = false;
+  G.cur.turnStart = performance.now();
+  // quick draw meter (Head to Head)
+  if (G.duel) {
+    $("quick").hidden = false;
+    const bar = $("quickBar");
+    bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
+    void bar.offsetWidth;
+    bar.style.transition = ""; bar.style.transform = "scaleX(0)";
+    clock.quickTimer = setTimeout(() => { $("quick").hidden = true; }, QUICK_SECS * 1000);
+  }
+  const secs = G.cur.twist && G.cur.twist.id === "speed" ? SPEED_SECS : cfg.clock;
+  if (!secs) { $("clock").hidden = true; return; }
+  clock.left = clock.total = secs;
+  runClock();
+}
+function runClock() {
   $("clock").hidden = false;
   drawClock();
   clock.timer = setInterval(() => {
     clock.left--;
     drawClock();
     if (clock.left > 0 && clock.left <= 5) sfx.warn();
-    if (clock.left <= 0) { stopClock(); autoPick(true); }
+    if (clock.left <= 0) { stopTimers(); autoPick(true); }
   }, 1000);
 }
-function stopClock() { clearInterval(clock.timer); clock.timer = 0; if (G) G.clockPending = false; }
+function stopTimers() {
+  clearInterval(clock.timer); clock.timer = 0;
+  clearTimeout(clock.quickTimer); $("quick").hidden = true;
+  if (G) G.timersPending = false;
+}
 function drawClock() {
   $("clockNum").textContent = clock.left;
   $("clockBar").style.transform = `scaleX(${Math.max(0, clock.left / clock.total)})`;
   $("clock").classList.toggle("low", clock.left <= 5);
 }
 
+// ------------------------------------------------------------------------------------------ pause (Back / Esc)
+let pausedClock = false;
+function openPause() {
+  if (!$("pause").hidden || $("game").hidden) return;
+  pausedClock = !!clock.timer;
+  clearInterval(clock.timer); clock.timer = 0;
+  $("pause").hidden = false;
+  $("resumeBtn").focus();
+}
+function closePause() {
+  if ($("pause").hidden) return;
+  $("pause").hidden = true;
+  if (pausedClock && G && G.cur && G.cur.turn !== null && !G.spinning) runClock();
+  pausedClock = false;
+  const target = $("reveal").hidden ? signs().find((b) => !b.disabled) : $("nextBtn");
+  if (target) target.focus({ preventScroll: true });
+}
+function quitToMenu() {
+  $("pause").hidden = true;
+  stopTimers();
+  G = null;
+  $("sv").src = "about:blank";
+  show("setup"); renderSetup(); $("startBtn").focus({ preventScroll: true });
+}
+
 // ------------------------------------------------------------------------------------------ reveal
 function reveal() {
   const c = G.cur;
-  stopClock(); $("clock").hidden = true;
+  stopTimers(); $("clock").hidden = true;
   c.turn = null;
   setTwist(null); $("banner").hidden = true;
-  const right = c.choices.findIndex((t) => t.name === c.town.name);
+  const right = rightIndex(c);
   const worth = c.hint ? Math.round(c.worth / 2) : c.worth;
   const got = c.picks.map((p) => p === right);
   const gains = [];
+  let gas = "";
 
   if (G.duel) {
     got.forEach((ok, k) => {
-      let pts = 0, bonus = 0;
+      let pts = 0, bonus = [];
       if (ok) {
         G.streak[k]++; G.right[k]++;
         if (c.twist) G.twistRight[k]++;
         if (c.final) G.clutch[k] = true;
-        pts = worth;
-        if (G.streak[k] >= 3) bonus = STREAK_BONUS;
-        G.scores[k] += pts + bonus;
+        pts = c.dd[k] ? worth * 2 : worth;
+        if (c.dd[k]) G.ddWon[k] = true;
+        if (G.streak[k] >= 3) bonus.push(["streak", STREAK_BONUS]);
+        if (c.quick[k]) { bonus.push(["quick draw", QUICK_BONUS]); G.quicks[k]++; }
       } else {
         G.streak[k] = 0;
+        if (c.dd[k]) pts = -BASE_POINTS;
       }
+      G.scores[k] = Math.max(0, G.scores[k] + pts + bonus.reduce((s, b) => s + b[1], 0));
       G.bestStreak[k] = Math.max(G.bestStreak[k], G.streak[k]);
       gains.push({ pts, bonus });
     });
@@ -988,10 +1315,16 @@ function reveal() {
     c.miles = G.trip.prev ? km(G.trip.prev, c.town) * 0.621371 : 0;
     G.trip.miles += c.miles;
     G.trip.prev = c.town;
-    if (got[0]) { G.trip.cleared++; G.trip.streak++; G.trip.best = Math.max(G.trip.best, G.trip.streak); }
-    else { G.trip.tires--; G.trip.streak = 0; }
+    if (got[0]) {
+      G.trip.cleared++; G.trip.streak++; G.trip.best = Math.max(G.trip.best, G.trip.streak);
+      if (G.trip.cleared % GAS_EVERY === 0) {
+        if (G.trip.tires < TRIP_TIRES) { G.trip.tires++; gas = "Gas station! You picked up a spare tire."; }
+        else { G.trip.hints++; gas = "Gas station! Tires are full, so you got an extra hint."; }
+      }
+    } else { G.trip.tires--; G.trip.streak = 0; }
   }
-  G.log.push({ town: label(c.town), picks: c.picks.map((p) => c.choices[p].name), got, auto: c.auto.slice(), twist: c.twist && c.twist.name, final: c.final });
+  G.log.push({ answer: answerTitle(c.town), where: `${c.town.name}, ${c.town.region}`, picks: c.picks.map((p) => c.choices[p].title), got,
+    auto: c.auto.slice(), dd: c.dd.slice(), twist: c.twist && c.twist.name, final: c.final });
 
   signs().forEach((b, i) => {
     b.disabled = true;
@@ -1003,22 +1336,28 @@ function reveal() {
       if (p !== i) return;
       const s = document.createElement("span");
       s.className = "chip " + (G.duel ? "p" + (k + 1) : "team");
-      s.textContent = (G.duel ? G.names[k] : G.names[0]) + (c.auto[k] ? " · auto" : "");
+      s.textContent = (G.duel ? G.names[k] : G.names[0]) + (c.auto[k] ? " · auto" : "") + (c.dd[k] ? " · ×2" : "");
       chips.appendChild(s);
     });
   });
   $("autoBtn").disabled = true;
-  for (const id of ["turnL", "turnR", "newSpot", "hintBtn", "lifeBtn"]) $(id).hidden = true;
+  for (const id of ["turnL", "turnR", "newSpot", "hintBtn", "lifeBtn", "ddBtn"]) $(id).hidden = true;
   $("strip").classList.remove("turn-2");
   if (G.duel) {
     $("prompt").textContent = got[0] && got[1] ? "You both got it!" : got[0] || got[1] ? `${G.names[got[0] ? 0 : 1]} got it!` : "Nobody got that one";
   } else {
-    $("prompt").textContent = got[0] ? "Town cleared!" : G.trip.tires > 0 ? "Flat tire!" : "Out of spare tires!";
+    $("prompt").textContent = got[0] ? (G.rail ? "Right on track!" : "Town cleared!") : G.trip.tires > 0 ? "Flat tire!" : "Out of spare tires!";
   }
   setHint("");
   renderHud();
 
-  $("rvTown").textContent = fullLabel(c.town);
+  // the flip board
+  const title = G.rail ? RAILROADS[c.town.key].name : fullLabel(c.town);
+  $("rvLabel").textContent = G.rail ? "You were on the" : "You were in";
+  $("rvTown").style.setProperty("--fz", title.length > 24 ? "1.15em" : title.length > 15 ? "1.4em" : "1.75em");
+  $("rvMeta").textContent = G.rail ? `${fullLabel(c.town)} · ${RAILROADS[c.town.key].fact}` : "";
+  $("rvStripe").hidden = !G.rail;
+  if (G.rail) $("rvStripe").style.background = RAILROADS[c.town.key].color;
   $("rvAddr").textContent = c.pano.address.join(", ");
   const box = $("rvResults");
   box.innerHTML = "";
@@ -1027,11 +1366,12 @@ function reveal() {
     rowEl.className = "result " + (G.duel ? "p" + (k + 1) : "team");
     rowEl.innerHTML = `<span class="mark ${got[k] ? "ok" : "no"}">${got[k] ? "✓" : "✗"}</span><span><span class="who"></span> <span class="said"></span></span><span class="pts"></span>`;
     rowEl.querySelector(".who").textContent = G.duel ? G.names[k] : G.names[0];
-    rowEl.querySelector(".said").textContent = "said " + c.choices[p].name + (c.auto[k] ? " (auto pick)" : "");
+    rowEl.querySelector(".said").textContent = "said " + c.choices[p].title + (c.auto[k] ? " (auto pick)" : "");
     if (G.duel) {
-      const g = gains[k];
-      rowEl.querySelector(".pts").textContent = "+" + (g.pts + g.bonus);
-      if (g.bonus) { const s = document.createElement("small"); s.textContent = `streak +${g.bonus}`; rowEl.querySelector(".pts").appendChild(s); }
+      const g = gains[k], total = g.pts + g.bonus.reduce((s, b) => s + b[1], 0);
+      rowEl.querySelector(".pts").textContent = (total < 0 ? "−" : "+") + Math.abs(total);
+      const notes = (c.dd[k] ? [got[k] ? "doubled!" : "double down lost"] : []).concat(g.bonus.map(([n, v]) => `${n} +${v}`));
+      if (notes.length) { const s = document.createElement("small"); s.textContent = notes.join(" · "); rowEl.querySelector(".pts").appendChild(s); }
     }
     box.appendChild(rowEl);
   });
@@ -1044,13 +1384,15 @@ function reveal() {
   }
   $("rvMap").src = `https://maps.google.com/maps?q=${c.pano.lat},${c.pano.lng}&z=${G.pack.region === "country" ? 4 : 7}&output=embed`;
   const over = G.duel ? G.round + 1 >= G.rounds : G.trip.tires <= 0;
-  $("nextBtn").textContent = over ? (G.duel ? "See who won" : "See your trip") : "Next town";
+  $("nextBtn").textContent = over ? (G.duel ? "See who won" : "See your trip") : G.rail ? "Next stop" : "Next town";
   $("reveal").hidden = false;
   $("nextBtn").focus({ preventScroll: true });
+  flapAnimate($("rvTown"), title, true);
+  if (gas) setTimeout(() => { banner(gas, `${G.trip.cleared} cleared so far`, "gas"); sfx.cash(); }, 700);
 
   if (got.some(Boolean)) {
-    sfx.honk();
-    confetti(G.duel ? got.map((ok, k) => (ok ? COLORS[k] : null)).filter(Boolean).concat(COLORS[2], COLORS[3]) : COLORS);
+    if (G.rail) sfx.horn(); else sfx.honk();
+    confetti(G.duel ? got.map((ok, k) => (ok ? COLORS[k] : null)).filter(Boolean).concat(COLORS[3], COLORS[4]) : COLORS);
   } else {
     sfx.wah();
   }
@@ -1065,57 +1407,61 @@ function nextRound() {
 // ------------------------------------------------------------------------------------------ end
 function endGame() {
   show("end");
+  $("sv").src = "about:blank";
   $("awards").innerHTML = "";
   $("finals").innerHTML = "";
   $("record").hidden = true;
   const card = (cls, title, value, sub) => {
     const d = document.createElement("div");
     d.className = "final " + cls;
-    d.innerHTML = `<span></span><b></b><span class="said"></span>`;
-    d.children[0].textContent = title; d.children[1].textContent = value; d.children[2].textContent = sub;
+    d.innerHTML = `<span></span><div></div><span class="said"></span>`;
+    d.children[0].textContent = title;
+    d.children[1].appendChild(flapTiles(String(value)));
+    d.children[2].textContent = sub;
     $("finals").appendChild(d);
   };
   const t = $("logTable");
+  const what = G.rail ? "Railroad" : "Town";
 
   if (G.duel) {
     const [a, b] = G.scores;
     const winner = a === b ? null : G.names[a > b ? 0 : 1];
-    $("endPack").textContent = `${G.pack.title} · ${plural(G.rounds, "town")}`;
+    $("endPack").textContent = `${G.pack.title} · ${G.rounds} rounds`;
     $("winner").textContent = winner ? `${winner} wins!` : `It's a tie at ${a}!`;
-    G.names.forEach((n, k) => card("p" + (k + 1), n, G.scores[k], `${G.right[k]} of ${G.rounds} towns right`));
+    G.names.forEach((n, k) => card("p" + (k + 1), n, G.scores[k], `${G.right[k]} of ${G.rounds} right`));
     recordRivalry(G.names[0], G.names[1], winner);
     $("rivalLine").textContent = rivalryText(G.names[0], G.names[1]);
     renderAwards();
-    t.innerHTML = "<thead><tr><th>#</th><th>Town</th><th></th><th></th></tr></thead><tbody></tbody>";
+    t.innerHTML = `<thead><tr><th>#</th><th>${what}</th><th></th><th></th></tr></thead><tbody></tbody>`;
     t.querySelectorAll("th")[2].textContent = G.names[0];
     t.querySelectorAll("th")[3].textContent = G.names[1];
     G.log.forEach((r, i) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${i + 1}</td><td></td><td class="${r.got[0] ? "ok" : "no"}"></td><td class="${r.got[1] ? "ok" : "no"}"></td>`;
-      tr.children[1].textContent = r.town;
+      tr.children[1].textContent = G.rail ? `${r.answer} (${r.where})` : r.where;
       if (r.twist || r.final) { const s = document.createElement("span"); s.className = "tag2"; s.textContent = "  " + [r.final ? "Double points" : "", r.twist || ""].filter(Boolean).join(" · "); tr.children[1].appendChild(s); }
-      [0, 1].forEach((k) => { tr.children[2 + k].textContent = (r.got[k] ? "✓ " : "✗ ") + r.picks[k] + (r.auto[k] ? " (auto)" : ""); });
+      [0, 1].forEach((k) => { tr.children[2 + k].textContent = (r.got[k] ? "✓ " : "✗ ") + r.picks[k] + (r.auto[k] ? " (auto)" : "") + (r.dd[k] ? " ×2" : ""); });
       t.tBodies[0].appendChild(tr);
     });
     sfx.fanfare();
-    confetti(winner ? [COLORS[a > b ? 0 : 1], COLORS[3], COLORS[2]] : COLORS);
+    confetti(winner ? [COLORS[a > b ? 0 : 1], COLORS[3], COLORS[4]] : COLORS);
   } else {
     const key = "trip.best." + cfg.pack, best = store.get(key, null);
     const isRecord = G.trip.cleared > 0 && (!best || G.trip.cleared > best.towns || (G.trip.cleared === best.towns && G.trip.miles > best.miles));
     if (isRecord) store.set(key, { towns: G.trip.cleared, miles: Math.round(G.trip.miles) });
     $("endPack").textContent = `${G.pack.title} · Road Trip · ${G.names[0]}`;
-    $("winner").textContent = G.trip.cleared ? `You cleared ${plural(G.trip.cleared, "town")}!` : "Stranded at the first stop!";
+    $("winner").textContent = G.trip.cleared ? `You cleared ${plural(G.trip.cleared, word())}!` : "Stranded at the first stop!";
     $("record").hidden = !isRecord;
-    card("team", "Towns cleared", G.trip.cleared, `out of ${plural(G.log.length, "stop")}`);
-    card("team", "Miles driven", fmt(G.trip.miles), "between the towns you visited");
-    card("team", "Longest streak", G.trip.best, "right in a row");
+    card("team", "Cleared", G.trip.cleared, `out of ${plural(G.log.length, "stop")}`);
+    card("team", "Miles", fmt(G.trip.miles), "between your stops");
+    card("team", "Best streak", G.trip.best, "right in a row");
     const now = store.get(key, null);
-    $("rivalLine").textContent = now ? `Best ${G.pack.title} trip: ${plural(now.towns, "town")}, ${fmt(now.miles)} miles` : "";
-    t.innerHTML = "<thead><tr><th>#</th><th>Town</th><th>Your pick</th></tr></thead><tbody></tbody>";
+    $("rivalLine").textContent = now ? `Best ${G.pack.title} trip: ${now.towns} cleared, ${fmt(now.miles)} miles` : "";
+    t.innerHTML = `<thead><tr><th>#</th><th>${what}</th><th>Your pick</th></tr></thead><tbody></tbody>`;
     G.log.forEach((r, i) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${i + 1}</td><td></td><td class="${r.got[0] ? "ok" : "no"}"></td>`;
-      tr.children[1].textContent = r.town;
+      tr.children[1].textContent = G.rail ? `${r.answer} (${r.where})` : r.where;
       tr.children[2].textContent = (r.got[0] ? "✓ " : "✗ ") + r.picks[0] + (r.auto[0] ? " (auto)" : "");
       t.tBodies[0].appendChild(tr);
     });
@@ -1129,9 +1475,12 @@ function renderAwards() {
   const awards = [];
   const leader = (arr) => (arr[0] === arr[1] ? -1 : arr[0] > arr[1] ? 0 : 1);
   let k = leader(G.right);
-  if (k >= 0) awards.push({ k, title: "Sharpshooter", why: `Most towns right (${G.right[k]})` });
+  if (k >= 0) awards.push({ k, title: "Sharpshooter", why: `Most right (${G.right[k]})` });
   k = leader(G.bestStreak);
   if (k >= 0 && G.bestStreak[k] >= 3) awards.push({ k, title: "Hot Streak", why: `${G.bestStreak[k]} right in a row` });
+  k = leader(G.quicks);
+  if (k >= 0 && G.quicks[k] >= 2) awards.push({ k, title: "Quick Draw", why: `${G.quicks[k]} right inside ${QUICK_SECS} seconds` });
+  G.ddWon.forEach((v, i) => { if (v) awards.push({ k: i, title: "High Roller", why: "Doubled down and nailed it" }); });
   G.clutch.forEach((v, i) => { if (v) awards.push({ k: i, title: "Clutch", why: "Nailed the double-points final" }); });
   k = leader(G.twistRight);
   if (k >= 0 && G.twistRight[k] > 0) awards.push({ k, title: "Twist Tamer", why: `${plural(G.twistRight[k], "twist round")} right` });
@@ -1159,16 +1508,28 @@ function turn(deg) {
 
 async function newSpot() {
   const c = G && G.cur;
-  if (!c || c.turn === null) return;
+  if (!c || c.turn === null || $("newSpot").disabled) return;
   $("newSpot").disabled = true;
-  setLoading(true, "Finding another street…", "");
+  setLoading(true, G.rail ? "Finding another spot on this line…" : "Finding another street…", "");
   try {
-    const p = await findSpot(c.town, G.pack.spread);
-    if (p) { c.pano = p; c.heading = Math.round(p.heading) % 360; }
+    if (G.rail) {
+      const others = G.pool.filter((s) => s.key === c.town.key && s !== c.town);
+      for (const s of shuffle(others)) {
+        const p = await findRailSpot(s);
+        if (p) { c.town = s; c.pano = p; c.heading = Math.round(p.heading) % 360; break; }
+      }
+      if (c.hint) { c.hintMsg = hintText(c); resetHint(); }
+    } else {
+      const p = await findSpot(c.town, G.pack.spread);
+      if (p) { c.pano = p; c.heading = Math.round(p.heading) % 360; }
+    }
   } catch (e) {}
-  $("newSpot").disabled = false;
+  if (!G || G.cur !== c) return;   // the round ended while we were looking
+  $("newSpot").disabled = G.rail && !G.pool.some((s) => s.key === c.town.key && s !== c.town);
   loadView();
 }
+
+const hintText = (c) => G.duel ? `Hint: it's somewhere in ${regionName(c.town)}. This round is now worth ${Math.round(c.worth / 2)} points.` : `Hint: it's somewhere in ${regionName(c.town)}.`;
 
 function useHint() {
   const c = G && G.cur;
@@ -1180,8 +1541,7 @@ function useHint() {
   }
   c.hint = true;
   $("hintBtn").disabled = true;
-  const where = regionName(c.town);
-  c.hintMsg = G.duel ? `Hint: it's somewhere in ${where}. This round is now worth ${Math.round(c.worth / 2)} points.` : `Hint: it's somewhere in ${where}.`;
+  c.hintMsg = hintText(c);
   resetHint();
 }
 
@@ -1191,12 +1551,12 @@ function lifeline() {
   const t = c.turn;
   if (!G.lifeline[t] || c.picks[1 - t] === null) return;
   G.lifeline[t] = false;
-  const right = c.choices.findIndex((x) => x.name === c.town.name);
+  const right = rightIndex(c);
   c.removed = shuffle([0, 1, 2, 3].filter((i) => i !== right)).slice(0, 2);
   $("lifeBtn").disabled = true;
   sfx.whoosh();
   applyRemoved();
-  setHint(`50/50 used: two wrong towns are out. ${G.names[t]}, it's one of the other two.` + (c.hintMsg ? " " + c.hintMsg : ""), true);
+  setHint(`50/50 used: two wrong answers are out. ${G.names[t]}, it's one of the other two.` + (c.hintMsg ? " " + c.hintMsg : ""), true);
   const first = signs().find((b) => !b.disabled);
   if (first) first.focus({ preventScroll: true });
 }
@@ -1218,28 +1578,75 @@ async function wakeLock() {
   try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {}
 }
 
-// Remote / keyboard: arrows move between buttons, OK/Enter presses, 1–4 pick, A auto pick, L 50/50, Q/E turn, N new street, H hint, M sound, F full screen.
+// ------------------------------------------------------------------------------------------ TV remote
+// Arrows jump to the nearest button in that direction (like a smart-TV app), OK/Enter presses it.
+function screenRoot() {
+  if (!$("pause").hidden) return $("pause");
+  return ["setup", "game", "end"].map($).find((s) => !s.hidden);
+}
+function spatialMove(dir) {
+  const root = screenRoot();
+  if (!root) return;
+  const items = [...root.querySelectorAll("button, input, a[href]")].filter((el) => !el.disabled && el.getClientRects().length);
+  const cur = document.activeElement;
+  if (!items.includes(cur)) { if (items[0]) items[0].focus(); return; }
+  const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of items) {
+    if (el === cur) continue;
+    const q = el.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2;
+    const dx = x - cx, dy = y - cy;
+    const horiz = dir === "left" || dir === "right";
+    if (dir === "left" && dx > -4) continue;
+    if (dir === "right" && dx < 4) continue;
+    if (dir === "up" && dy > -4) continue;
+    if (dir === "down" && dy < 4) continue;
+    const overlap = horiz ? q.top < r.bottom && q.bottom > r.top : q.left < r.right && q.right > r.left;
+    const main = horiz ? Math.abs(dx) : Math.abs(dy);
+    const cross = overlap ? 0 : horiz ? Math.abs(dy) : Math.abs(dx);
+    const score = main + cross * 2.5;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+}
+
+const BACK_KEYS = new Set(["escape", "goback", "browserback", "backspace"]);
+const COLOR_KEYS = { colorf0red: 0, colorf1green: 1, colorf2yellow: 2, colorf3blue: 3 };
+const COLOR_CODES = { 403: 0, 404: 1, 405: 2, 406: 3 };   // webOS / Tizen / HbbTV remotes
+
 document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT") return;
   const k = e.key.toLowerCase();
+  const arrow = k.startsWith("arrow") ? k.slice(5) : null;
+  if (e.target.tagName === "INPUT") {
+    // let the remote leave a text box with up/down or OK
+    if (arrow === "up" || arrow === "down" || k === "enter") { e.preventDefault(); spatialMove(arrow || "down"); }
+    return;
+  }
+  const back = BACK_KEYS.has(k) || e.keyCode === 461 || e.keyCode === 10009;
+  if (back) {
+    e.preventDefault();
+    if (!$("pause").hidden) return closePause();
+    if (!$("game").hidden) return openPause();
+    if (!$("end").hidden) return $("setupBtn").click();
+    return;
+  }
   if (k === "f") return fullscreen();
   if (k === "m") return toggleSound();
-  if ($("game").hidden) return;
+  if (arrow) { e.preventDefault(); return spatialMove(arrow); }
+  if (!$("pause").hidden || $("game").hidden) return;
+  const color = k in COLOR_KEYS ? COLOR_KEYS[k] : COLOR_CODES[e.keyCode];
   if (G && G.cur && G.cur.turn !== null && !G.spinning) {
+    if (color !== undefined) { e.preventDefault(); return pick(color); }
     if (/^[1-4]$/.test(k)) return pick(+k - 1);
     if (k === "a") return autoPick(false);
+    if (k === "d") return doubleDown();
     if (k === "l") return lifeline();
     if (k === "q") return turn(-90);
     if (k === "e") return turn(90);
     if (k === "n") return newSpot();
     if (k === "h") return useHint();
-  }
-  if (k.startsWith("arrow")) {
-    const items = [...document.querySelectorAll("#game button:not([hidden]):not(:disabled)")].filter((b) => b.offsetParent);
-    const i = items.indexOf(document.activeElement);
-    const step = k === "arrowleft" || k === "arrowup" ? -1 : 1;
-    const nextEl = items[(i + step + items.length) % items.length] || items[0];
-    if (nextEl) { e.preventDefault(); nextEl.focus(); }
+  } else if (color !== undefined && !$("reveal").hidden) {
+    return nextRound();
   }
 });
 
@@ -1257,9 +1664,12 @@ $("turnL").onclick = () => turn(-90);
 $("turnR").onclick = () => turn(90);
 $("newSpot").onclick = newSpot;
 $("hintBtn").onclick = useHint;
+$("ddBtn").onclick = doubleDown;
 $("lifeBtn").onclick = lifeline;
 $("soundBtn").onclick = toggleSound;
 $("fsBtn").onclick = fullscreen;
+$("resumeBtn").onclick = closePause;
+$("quitBtn").onclick = quitToMenu;
 $("againBtn").onclick = startGame;
 $("setupBtn").onclick = () => { show("setup"); renderSetup(); $("startBtn").focus({ preventScroll: true }); };
 $("name1").addEventListener("input", updateRivalry);
